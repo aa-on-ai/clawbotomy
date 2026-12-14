@@ -24,8 +24,10 @@ async function exactArticle(page: Page, note: ApprovedArticle) {
   expect(await page.locator('.editorialDeck').textContent()).toBe(note.deck);
   expect(await page.locator('.editorialProse > *').evaluateAll(nodes => nodes.map(node => ({
     tag: node.tagName.toLowerCase(),
-    text: node.matches('ul,ol,figure.documentMap,figure.gateRuns') ? null : node.textContent,
-    items: node.matches('figure.documentMap')
+    text: node.matches('ul,ol,figure.documentMap,figure.gateRuns,figure.switchTrial') ? null : node.textContent,
+    items: node.matches('figure.switchTrial')
+      ? Array.from(node.querySelectorAll('strong,em,b,span,figcaption')).map(item => item.textContent)
+      : node.matches('figure.documentMap')
       ? Array.from(node.querySelectorAll('h2,h3,p:not(:has(strong)),strong,.documentMapReference,button,figcaption')).map(item => item.textContent)
       // Committed gate text only; the replay's placeholders and guess line are excluded.
       : node.matches('figure.gateRuns')
@@ -33,7 +35,9 @@ async function exactArticle(page: Page, note: ApprovedArticle) {
         .map(item => item.matches('.gateRunsReveal,.gateRunsGrain p') ? Array.from(item.childNodes).filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() : item.textContent)
       : node.matches('ul,ol') ? Array.from(node.children).map(item => item.textContent) : null,
     language: node.querySelector('code')?.getAttribute('data-language') || null,
-  })))).toEqual(note.blocks.map(block => block.type === 'gate-runs' ? {
+  })))).toEqual(note.blocks.map(block => block.type === 'comparison' ? {
+    tag: 'figure', text: null, language: null, items: [block.heading, ...block.items, block.intro],
+  } : block.type === 'gate-runs' ? {
     tag: 'figure', text: null, language: 'html',
     items: [block.heading, block.intro, block.predict.question, ...block.predict.options, block.predict.reveal,
       block.test.heading, block.test.code, block.test.run.summary, block.test.run.message,
@@ -79,7 +83,7 @@ test('catalog drives the index and text-first notes, including direct loads and 
   expect(catalog.approvedSummaries.map((note: { slug: string }) => note.slug)).toEqual([
     'noticing-is-not-qualification', 'browser-tests-before-the-browser',
     'the-unresolved-row-was-correct', 'the-skill-didnt-shrink',
-    'the-gate-had-never-seen-a-real-page',
+    'the-gate-had-never-seen-a-real-page', 'every-switch-worked-the-comparison-didnt',
   ]);
   expect(catalog.notesUrl).toBe('/notebook/generated/notes.json');
   const raw = await request.get(catalog.notesUrl);
@@ -201,3 +205,24 @@ for (const [key, route] of legacy) {
     expect(errors).toEqual([]);
   });
 }
+
+test('one switch changes both examples without hiding either version', async ({ page }) => {
+  let release!: () => void;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/notebook/generated/notes.json', async route => {
+    await hold;
+    await route.continue();
+  });
+  await page.goto('/notes/every-switch-worked-the-comparison-didnt', { waitUntil: 'domcontentloaded' });
+  const trial = page.locator('.switchTrial');
+  const samples = trial.locator('span:visible');
+  const toggle = trial.getByRole('switch', { name: 'Setup' });
+  const recovery = ['Connection lost. Try again.', 'Your draft is safe. Reconnect to send it.'];
+  await expect(samples).toHaveText(recovery);
+  await toggle.click();
+  release();
+  await expect(page.locator('html')).toHaveAttribute('data-study-ready', 'true', { timeout: 15000 });
+  await expect(samples).toHaveText(['Choose an agent to continue.', 'Pick your agent, then copy its install command.']);
+  await toggle.press('Space');
+  await expect(samples).toHaveText(recovery);
+});

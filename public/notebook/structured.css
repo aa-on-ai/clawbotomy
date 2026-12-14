@@ -178,3 +178,31 @@ body:has(.editorialArticle .documentMap)::before { animation: none; }
   .gateRunsResult strong { font-size: 14px; }
   .gateRunsResult code { font-size: 12px; }
 }
+
+.editorialProse .switchTrial {
+  margin: 0 0 32px; padding: 24px 0; color: var(--ink);
+  border-block: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  font: 22px/1.35 var(--serif);
+}
+.switchTrial strong { display: block; font: 500 clamp(24px, 4vw, 30px)/1.15 var(--serif); text-wrap: balance; }
+.switchTrial .taskSwitch {
+  display: flex; width: fit-content; align-items: center; gap: 10px;
+  min-height: 48px; margin: 10px 0;
+}
+.switchTrial em { font: 600 15px var(--sans); }
+.switchTrial .taskSwitch:has(:checked) em:first-child,
+.switchTrial .taskSwitch:not(:has(:checked)) em:last-child { color: var(--muted); font-weight: 400; }
+.switchTrial input {
+  appearance: none; cursor: pointer; margin: 0; padding: 3px;
+  width: 44px; height: 26px; border: none; border-radius: 20px; background: var(--ink);
+}
+.switchTrial input::before {
+  content: ""; display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--paper);
+}
+.switchTrial input:checked::before { transform: translateX(18px); }
+.switchTrial [aria-live] > div { display: grid; grid-template-columns: 32px 1fr; align-items: baseline; margin-bottom: 16px; }
+.switchTrial b { font: 600 15px var(--sans); color: var(--muted); }
+.switchTrial span { grid-area: 1 / 2; }
+.switchTrial:has(:checked) span:first-of-type,
+.switchTrial:not(:has(:checked)) span:last-of-type { visibility: hidden; }
+.switchTrial figcaption { font: 14px/1.5 var(--sans); color: var(--muted); }
