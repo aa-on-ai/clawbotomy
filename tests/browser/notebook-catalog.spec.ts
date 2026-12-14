@@ -26,7 +26,7 @@ async function exactArticle(page: Page, note: ApprovedArticle) {
     tag: node.tagName.toLowerCase(),
     text: node.matches('ul,ol,figure.documentMap,figure.gateRuns,figure.switchTrial') ? null : node.textContent,
     items: node.matches('figure.switchTrial')
-      ? Array.from(node.querySelectorAll('strong,small,label,span,summary,details div')).map(item => item.textContent)
+      ? Array.from(node.querySelectorAll('strong,em,b,span,figcaption')).map(item => item.textContent)
       : node.matches('figure.documentMap')
       ? Array.from(node.querySelectorAll('h2,h3,p:not(:has(strong)),strong,.documentMapReference,button,figcaption')).map(item => item.textContent)
       // Committed gate text only; the replay's placeholders and guess line are excluded.
@@ -36,7 +36,7 @@ async function exactArticle(page: Page, note: ApprovedArticle) {
       : node.matches('ul,ol') ? Array.from(node.children).map(item => item.textContent) : null,
     language: node.querySelector('code')?.getAttribute('data-language') || null,
   })))).toEqual(note.blocks.map(block => block.type === 'comparison' ? {
-    tag: 'figure', text: null, language: null, items: [block.heading, block.intro, ...block.items],
+    tag: 'figure', text: null, language: null, items: [block.heading, ...block.items, block.intro],
   } : block.type === 'gate-runs' ? {
     tag: 'figure', text: null, language: 'html',
     items: [block.heading, block.intro, block.predict.question, ...block.predict.options, block.predict.reveal,
@@ -206,7 +206,7 @@ for (const [key, route] of legacy) {
   });
 }
 
-test('the comparison keeps the version when the reader changes tasks', async ({ page }) => {
+test('one switch changes both examples without hiding either version', async ({ page }) => {
   let release!: () => void;
   const hold = new Promise<void>(resolve => { release = resolve; });
   await page.route('**/notebook/generated/notes.json', async route => {
@@ -215,15 +215,14 @@ test('the comparison keeps the version when the reader changes tasks', async ({ 
   });
   await page.goto('/notes/every-switch-worked-the-comparison-didnt', { waitUntil: 'domcontentloaded' });
   const trial = page.locator('.switchTrial');
-  const sample = trial.locator('span:visible');
-  await expect(sample).toContainText('Ember lost');
-  await trial.getByRole('radio', { name: 'B', exact: true }).check();
+  const samples = trial.locator('span:visible');
+  const toggle = trial.getByRole('switch', { name: 'Setup' });
+  const recovery = ['Connection lost. Try again.', 'Your draft is safe. Reconnect to send it.'];
+  await expect(samples).toHaveText(recovery);
+  await toggle.click();
   release();
   await expect(page.locator('html')).toHaveAttribute('data-study-ready', 'true', { timeout: 15000 });
-  await expect(sample).toContainText('Your draft is safe');
-  await trial.getByRole('radio', { name: 'Setup' }).check();
-  await expect(sample).toContainText('Which agent');
-  await expect(trial.getByRole('radio', { name: 'B', exact: true })).toBeChecked();
-  await trial.locator('summary').click();
-  await expect(trial.getByText(/B changes the version/)).toBeVisible();
+  await expect(samples).toHaveText(['Choose an agent to continue.', 'Pick your agent, then copy its install command.']);
+  await toggle.press('Space');
+  await expect(samples).toHaveText(recovery);
 });

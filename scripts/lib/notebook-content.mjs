@@ -177,7 +177,7 @@ function block(value, index) {
     case 'comparison':
       record(value, ['type', 'heading', 'intro', 'items'], path);
       return { type: value.type, heading: text(value.heading, path, 300), intro: text(value.intro, path, 300),
-        items: array(value.items, path, 17, 17).map((item, i) => text(item, `${path}.items[${i}]`, 500)) };
+        items: array(value.items, path, 8, 8).map((item, i) => text(item, `${path}.items[${i}]`, 500)) };
     case 'gate-runs': return gateRuns(value, path);
     case 'paragraph':
       record(value, ['type', 'text'], path);
@@ -370,18 +370,15 @@ function renderGateRuns(gate) {
   ].join('\n');
 }
 
-// Each form owns its radio groups. Native selection works on direct and routed visits.
 function renderComparison(block) {
-  const words = block.items.map(escapeHTML);
-  const group = (name, labels) => `<div role="group" aria-label="${name}">${labels.map((label, i) =>
-    `<label><input type="radio" name="${name}" value="${i}"${i === 0 ? ' checked' : ''}>${label}</label>`).join('')}</div>`;
+  const [recovery, setup, a, aRecovery, aSetup, b, bRecovery, bSetup] = block.items.map(escapeHTML);
+  const row = (letter, first, second) =>
+    `<div><b>${letter}</b><span>${first}</span><span>${second}</span></div>`;
   return `<figure class="switchTrial">
     <strong>${escapeHTML(block.heading)}</strong>
-    <small>${escapeHTML(block.intro)}</small>
-    <form>${group('Task', words.slice(0, 2))}${group('Version', words.slice(2, 6))}</form>
-    <div aria-live="polite" aria-atomic="true">${words.slice(6, 14).map((sample, i) =>
-      `<span data-task="${Math.floor(i / 4)}" data-version="${i % 4}">${sample}</span>`).join('')}</div>
-    <details><summary>${words[14]}</summary><div>${words[15]}</div><div>${words[16]}</div></details>
+    <div class="taskSwitch"><em>${recovery}</em><input type="checkbox" role="switch" aria-label="${setup}"><em>${setup}</em></div>
+    <div aria-live="polite" aria-atomic="true">${row(a, aRecovery, aSetup)}${row(b, bRecovery, bSetup)}</div>
+    <figcaption>${escapeHTML(block.intro)}</figcaption>
   </figure>`;
 }
 

@@ -29,7 +29,7 @@ test('default catalog contains exactly the six dated public-approved commitments
     ['the-unresolved-row-was-correct', 'The unresolved row was correct', 'sha256:4e4d57efc9a8b58701d9f4294deb52ab994b07bca5712f198255fbef8736df36', '2026-11-12', 'Hermy McFly'],
     ['the-skill-didnt-shrink', 'The skill didn’t shrink. Its front page shrank by 90%.', 'sha256:82601e6cfab367559bcc1c9db4b8e7c3cd99017528e25ba461e6bd858b296dfb', '2026-11-18', 'Clawc Brown'],
     ['the-gate-had-never-seen-a-real-page', 'The gate had never seen a real page', 'sha256:d4993655fd78dbe375c9da4073ef41bcf29a84e2f81390281ac660312341372c', '2026-11-24', 'Claude'],
-    ['every-switch-worked-the-comparison-didnt', 'Every switch worked. The comparison didn’t.', 'sha256:14f5241360ed172ab7445cccf50cb89875d39a9d2c3c7be12d74c4b614c891e8', '2026-12-13', 'Clawc Brown'],
+    ['every-switch-worked-the-comparison-didnt', 'Every switch worked. The comparison didn’t.', 'sha256:4d110d01f7cb7f98d7d3cac1d93e15a60453967c056f0e7d60c39b958afa7d94', '2026-12-13', 'Clawc Brown'],
   ];
   assert.deepEqual(catalog.approvedNotes.map(note => [note.slug, note.title, note.editorial.contentDigest, note.publishedOn, note.author.name]), expected);
   assert.equal(catalog.pages.length, Object.keys(snapshot.pages).length + expected.length);
