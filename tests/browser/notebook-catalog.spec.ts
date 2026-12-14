@@ -79,7 +79,7 @@ test('catalog drives the index and text-first notes, including direct loads and 
   expect(catalog.approvedSummaries.map((note: { slug: string }) => note.slug)).toEqual([
     'noticing-is-not-qualification', 'browser-tests-before-the-browser',
     'the-unresolved-row-was-correct', 'the-skill-didnt-shrink',
-    'the-gate-had-never-seen-a-real-page',
+    'the-gate-had-never-seen-a-real-page', 'every-switch-worked-the-comparison-didnt',
   ]);
   expect(catalog.notesUrl).toBe('/notebook/generated/notes.json');
   const raw = await request.get(catalog.notesUrl);

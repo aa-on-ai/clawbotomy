@@ -1,8 +1,7 @@
 # Notebook content foundation
 
 `catalog.mjs` is the metadata authority for notebook pages, reserved/retired note
-slugs and new approved structured notes. The approved list contains three articles:
-two dated 2026-10-27 and one dated 2026-11-12. It contains no private drafts,
+slugs and new approved structured notes. The approved list contains six articles dated from 2026-10-27 through 2026-12-13. It contains no private drafts,
 approval transcripts or evidence pointers. The three existing bespoke stories remain snapshot-owned, byte-for-byte;
 **existing public availability is not retrospective editorial approval**.
 
@@ -200,7 +199,7 @@ preview.status;      // 'unapproved'
 preview.indexable;   // false
 preview.robots;      // 'noindex, nofollow'
 // preview.html contains <p>&lt;script&gt; stays text.</p> and the visible warning.
-loadNotebookCatalog().approvedNotes; // the three dated public-approved articles
+loadNotebookCatalog().approvedNotes; // the six dated public-approved articles
 loadNotebookCatalog({ approvedNotes: [] }).approvedNotes; // explicit empty-state test seam
 ```
 
@@ -217,7 +216,7 @@ values exercise parsing and are not records of real editorial approval.
 - `/notebook/catalog.json` is a Next **force-static build-time** metadata response.
   It supplies canonical paths, aliases, descriptors and approved summaries to
   `cover.js`/`runtime.js`; archival snapshot aliases/titles are not a live authority.
-  It includes all three approved summaries; the explicit empty test state still supports legacy navigation.
+  It includes all six approved summaries; the explicit empty test state still supports legacy navigation.
 - `npm run build` runs `scripts/build-notebook.mjs` through `prebuild`.
   `npm run dev` uses the guarded lifecycle below. Do not bypass these entry points
   with direct `next build`/`next dev` invocations.
