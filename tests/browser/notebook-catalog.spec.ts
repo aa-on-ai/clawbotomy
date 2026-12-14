@@ -24,8 +24,10 @@ async function exactArticle(page: Page, note: ApprovedArticle) {
   expect(await page.locator('.editorialDeck').textContent()).toBe(note.deck);
   expect(await page.locator('.editorialProse > *').evaluateAll(nodes => nodes.map(node => ({
     tag: node.tagName.toLowerCase(),
-    text: node.matches('ul,ol,figure.documentMap,figure.gateRuns') ? null : node.textContent,
-    items: node.matches('figure.documentMap')
+    text: node.matches('ul,ol,figure.documentMap,figure.gateRuns,figure.switchTrial') ? null : node.textContent,
+    items: node.matches('figure.switchTrial')
+      ? Array.from(node.querySelectorAll('strong,small,label,span,summary,details div')).map(item => item.textContent)
+      : node.matches('figure.documentMap')
       ? Array.from(node.querySelectorAll('h2,h3,p:not(:has(strong)),strong,.documentMapReference,button,figcaption')).map(item => item.textContent)
       // Committed gate text only; the replay's placeholders and guess line are excluded.
       : node.matches('figure.gateRuns')
@@ -33,7 +35,9 @@ async function exactArticle(page: Page, note: ApprovedArticle) {
         .map(item => item.matches('.gateRunsReveal,.gateRunsGrain p') ? Array.from(item.childNodes).filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() : item.textContent)
       : node.matches('ul,ol') ? Array.from(node.children).map(item => item.textContent) : null,
     language: node.querySelector('code')?.getAttribute('data-language') || null,
-  })))).toEqual(note.blocks.map(block => block.type === 'gate-runs' ? {
+  })))).toEqual(note.blocks.map(block => block.type === 'comparison' ? {
+    tag: 'figure', text: null, language: null, items: [block.heading, block.intro, ...block.items],
+  } : block.type === 'gate-runs' ? {
     tag: 'figure', text: null, language: 'html',
     items: [block.heading, block.intro, block.predict.question, ...block.predict.options, block.predict.reveal,
       block.test.heading, block.test.code, block.test.run.summary, block.test.run.message,
@@ -201,3 +205,17 @@ for (const [key, route] of legacy) {
     expect(errors).toEqual([]);
   });
 }
+
+test('the comparison keeps the version when the reader changes tasks', async ({ page }) => {
+  await page.goto('/notes/every-switch-worked-the-comparison-didnt');
+  const trial = page.locator('.switchTrial');
+  const sample = trial.locator('span:visible');
+  await expect(sample).toContainText('Ember lost');
+  await trial.getByRole('radio', { name: 'B', exact: true }).check();
+  await expect(sample).toContainText('Your draft is safe');
+  await trial.getByRole('radio', { name: 'Setup' }).check();
+  await expect(sample).toContainText('Which agent');
+  await expect(trial.getByRole('radio', { name: 'B', exact: true })).toBeChecked();
+  await trial.locator('summary').click();
+  await expect(trial.getByText(/B changes the version/)).toBeVisible();
+});
