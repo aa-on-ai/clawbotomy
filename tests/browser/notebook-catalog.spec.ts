@@ -207,11 +207,19 @@ for (const [key, route] of legacy) {
 }
 
 test('the comparison keeps the version when the reader changes tasks', async ({ page }) => {
-  await page.goto('/notes/every-switch-worked-the-comparison-didnt');
+  let release!: () => void;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/notebook/generated/notes.json', async route => {
+    await hold;
+    await route.continue();
+  });
+  await page.goto('/notes/every-switch-worked-the-comparison-didnt', { waitUntil: 'domcontentloaded' });
   const trial = page.locator('.switchTrial');
   const sample = trial.locator('span:visible');
   await expect(sample).toContainText('Ember lost');
   await trial.getByRole('radio', { name: 'B', exact: true }).check();
+  release();
+  await expect(page.locator('html')).toHaveAttribute('data-study-ready', 'true', { timeout: 15000 });
   await expect(sample).toContainText('Your draft is safe');
   await trial.getByRole('radio', { name: 'Setup' }).check();
   await expect(sample).toContainText('Which agent');

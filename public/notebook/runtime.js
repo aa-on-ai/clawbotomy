@@ -21,16 +21,21 @@ function syncTheme() {
 }
 function navigate(name, push = false, anchor = '') {
   if (!data.pages[name]) return;
+  // A reader can use the static comparison while the notebook data loads.
+  // Keep that DOM (including focus and selections) only on the matching first visit.
+  const app = document.getElementById('app');
+  const article = app.querySelector('article[data-note-slug]');
+  const keepTrial = !current && article?.querySelector('.switchTrial') && name === 'note:' + article.dataset.noteSlug;
   if (current) locations.set(current, scrollY);
   current = name;
   controlState = Object.fromEntries(Object.entries(data.controls).map(([key, spec]) => [key, spec.initial]));
-  document.getElementById('app').innerHTML = data.pages[name].html;
+  if (!keepTrial) app.innerHTML = data.pages[name].html;
   hydrateAssets(document.getElementById('app'));
   window.study?.afterNavigate(name);
   document.title = data.pages[name].title;
   syncTheme();
   if (push) history.pushState({ page: name, anchor }, '', window.study.hrefFor(name, anchor));
-  scrollTo(0, push ? 0 : locations.get(name) || 0);
+  if (!keepTrial) scrollTo(0, push ? 0 : locations.get(name) || 0);
   const target = anchor && document.getElementById(anchor);
   if (target) { target.scrollIntoView({ block: 'start' }); if (!target.hasAttribute('tabindex')) target.tabIndex = -1; target.focus({ preventScroll: true }); }
 }
