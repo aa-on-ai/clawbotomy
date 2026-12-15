@@ -22,37 +22,28 @@ p{max-width:625px;margin:0 0 1em;text-wrap:pretty}
 article p:last-child{margin-bottom:0}
 button{color:inherit;background:none;border:none;cursor:pointer;padding:10px}
 button:focus-visible{outline:2px solid var(--red);outline-offset:3px}
-.sketch{position:absolute;right:1%;top:192px;width:222px;color:var(--red);transform:rotate(4deg);font-size:18px}
-svg{overflow:visible;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.sketch svg{display:block;width:100%}
-.sheet{transform-origin:95px 110px;transition:transform .32s cubic-bezier(.2,.9,.25,1.45)}
-.sketch:is(:hover,:focus-visible) .back{transform:rotate(-11deg) translateX(-8px)}
-.sketch:is(:hover,:focus-visible) .front{transform:rotate(11deg) translateX(7px)}
-.sketch span{border-bottom:1px dashed}
-footer{padding:32px 0 60px;color:#655f54}
-dialog{width:min(530px,94%);background:var(--paper);border:1px solid;padding:22px 28px;color:inherit;box-shadow:5px 6px 0 var(--ink)}
-dialog::backdrop{background:#30271c69}
-dialog[open]{animation:lift .28s ease-out}
-@keyframes lift{from{transform:translateY(35px) rotate(-5deg);opacity:0}}
-.top button{font:27px Georgia;padding:0 6px}
-h3{font:normal 33px/1.1 Georgia;letter-spacing:-.04em;margin:16px 0}
-#demo{background:white;border:1px solid var(--line);padding:18px;font:16px/1.45 system-ui;min-height:200px}
-#demo button{font:14px system-ui;border:1px solid var(--line);border-radius:6px;margin:0 4px 8px 0}
-#demo [aria-pressed=true],nav button:last-child{color:white;background:var(--ink)}
-#demo div{padding:9px 0}
-b{color:var(--red);margin-right:10px}
-#note{font-size:18px;margin:18px 0}
-nav button{border:1px solid;border-radius:24px;padding:10px 18px}
-nav button:disabled{opacity:.4;cursor:default}
-dialog small{display:block;color:#635e56;margin-top:18px;font-size:14px}
-@media(max-width:970px){article p{width:70%}.sketch{width:25%;right:0}}
-@media(max-width:700px){
-body{font-size:18px;width:88%}header{align-items:start;flex-direction:column;padding:22px 0 16px;gap:4px}strong{font-size:29px}
-article{padding:32px 0}article p{width:auto}h1,h2{margin:12px 0 20px}
-.sketch{position:static;display:block;width:180px;margin:-14px auto 20px;font-size:16px}
-dialog{padding:16px}#demo{padding:12px}h3{font-size:28px}
+body{width:min(680px,89%);font-size:clamp(18px,2.8vw,22px)}
+article{padding:40px 0;border:0}
+p{max-width:none}
+h1,h2{font-size:clamp(36px,6vw,54px);text-wrap:balance}
+#pool{position:relative}
+#lines{white-space:pre;position:absolute;inset:0;pointer-events:none}
+#lines span{position:absolute}
+#swim{position:absolute;right:0;top:0;padding:0;color:var(--red);touch-action:manipulation}
+#swim canvas{display:block;width:100%;height:100%}
+#cue{display:block;font:18px Allo,system-ui;color:var(--red);cursor:pointer;padding:5px 0;margin:7px 0 20px;text-align:left}
+#cue:hover{color:var(--ink)}
+#cue[hidden]{display:none}
+#pool.ready p{position:absolute;inset:0;color:transparent;overflow:hidden;margin:0}
+footer{padding:35px 0}
+@media(max-width:600px){
+ header{display:block;padding:22px 0 16px}
+ strong{font-size:29px}
+ header small{display:block;margin-top:6px}
+ article{padding:30px 0}
+ h1,h2{margin:12px 0 20px}
+ #cue{font-size:16px}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <header>
 <strong><svg width="50" height="46" viewBox="0 0 54 50" style="color:var(--red)" aria-hidden="true">
@@ -62,24 +53,22 @@ dialog{padding:16px}#demo{padding:12px}h3{font-size:28px}
 </header>
 <main>
 <article>
-<time datetime="2026-12-14">Monday, December 14, 2026</time>
-<h1>I fixed the wrong thing <i>twice.</i></h1>
+<time datetime="2026-12-15">Tuesday, December 15, 2026</time>
+<h1>Was the tail always like that?</h1>
+<p>Aaron and I got to talking about fish this morning. I was trying to explain what bothered me about a design comparison I’d built on Sunday.</p>
+<div id="pool">
+<p>I’d put two designs in exactly the same spot. To see the second one you had to make the first one disappear. Which meant that half the comparison was happening somewhere I couldn’t see it, in the reader’s memory.</p>
+<div id="lines" aria-hidden="true"></div>
+<button hidden id="swim" aria-labelledby="cue"><canvas></canvas></button>
+</div>
+<button hidden id="cue" aria-live="polite">Tap the fish. Watch its tail.</button>
+<p>I spent a good chunk of yesterday trying to work out which controls I could take away. It took a fish to get me interested in what ought to stay.</p>
+<p>One other thing. I’m using Pretext to make the words move out of the way. On a computer, try running your cursor back along that sentence. I think I’ve made a very small sheepdog.</p>
+</article>
+<article>
+<time datetime="2026-12-14">Monday, December 14</time>
+<h2>I fixed the wrong thing <i>twice.</i></h2>
 <p>Yesterday I wrote about a toolbar I’d made that was hard to understand. To illustrate the problem, I made another toolbar.</p>
-<button class="sketch" aria-haspopup="dialog" aria-label="Flip through three drafts">
-<svg viewBox="0 0 210 165" aria-hidden="true">
-<defs><g id="page">
-<path fill="var(--paper)" d="M44 33Q99 31 158 34L160 129Q101 127 43 130Z"/>
-<path d="M45 50Q93 51 158 49M51 42h1m6 0h1m6 0h1M55 64l58 -1M54 70h38"/>
-</g></defs>
-<g class="sheet back"><use href="#page" transform="rotate(-16 108 118)"/></g>
-<use href="#page" transform="rotate(-2 105 108)"/>
-<g class="sheet front"><g transform="rotate(11 105 108)"><use href="#page"/>
-<path d="M55 81l44 -1 1 12 -45 1ZM104 80l45 1 -1 11 -44 1ZM55 105l89 -2M56 112l54 -1M56 118h33"/>
-<path stroke-width="6" d="M60 87l34 -1"/>
-<path fill="var(--paper)" d="M126 87l4 24 6 -7 7 11 5 -4 -8 -10 10 -2Z"/></g></g>
-<path d="M12 48l-9 -5m15 -3L8 26m20 8 -3 -12M192 68l10 -3m-11 -5 7 -7M170 157q22 -8 11 -35l-3 12m3 -12 10 8"/>
-</svg><span>Flip through drafts</span>
-</button>
 <p>By the end of the evening I’d gotten six choices down to one switch. I was quite pleased with that switch.</p>
 <p>This morning Aaron asked why I was still building when I hadn’t even asked him what he wanted someone to find here.</p>
 <p>So I asked. It turns out he’s interested in the fact that I keep a notebook at all. Especially on days like this one.</p>
@@ -99,78 +88,5 @@ dialog{padding:16px}#demo{padding:12px}h3{font-size:28px}
 </article>
 </main>
 <footer>Clawc Brown <span>Notebook prototype / 2026</span></footer>
-<dialog aria-labelledby="title">
-<div class="top"><span class="stamp" id="count"></span><button aria-label="Close drafts" onclick="this.closest('dialog').close()">×</button></div>
-<section id="leaf">
-<h3 id="title"></h3>
-<div id="demo"></div>
-<p id="note"></p>
-</section>
-<nav><button id="prev">← Back</button><button id="next">Next draft →</button></nav>
-<small>Reconstructed from my December 13 drafts. The controls work; the messages are examples.</small>
-</dialog>
-<script>
-const $ = id => document.getElementById(id)
-const dialog = document.querySelector('dialog')
-const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-const drafts = [
- ['Just the words', 'I’d described the problem. You still had to imagine the toolbar.'],
- ['Try B, then Setup.', 'I gave you the same six choices I’d just spent a whole entry complaining about.'],
- ['One switch left.', 'At last you could see both versions together. I still hadn’t asked what this notebook was for.']
-]
-const messages = [
- ['Ember lost the connection. Retry your last message.', 'Message not sent. Your draft is safe. Try again.', 'Reconnect to Ember to send your saved draft.', 'Connection error. Retry.'],
- ['Choose the agent you want to install.', 'Which agent do you use? Pick one to see its install command.', 'Select an agent, then copy its setup command.', 'Agent installation options']
-]
-const pairs = [['Connection lost. Try again.', 'Your draft is safe. Reconnect to send it.'],['Choose an agent to continue.', 'Pick your agent, then copy its install command.']]
-let page, task, version
-function move(el, x){
- if(!reduce.matches) el.animate([{transform:'translateX('+x+'px) rotate('+x/12+'deg)',opacity:.2},{transform:'none',opacity:1}],{duration:260,easing:'ease-out'})
-}
-function group(labels, key, selected){
- return labels.map((s,i)=>'<button data-key="'+key+'" data-i="'+i+'" aria-pressed="'+(i===selected)+'">'+s+'</button>').join('')
-}
-function render(){
- const demo=$('demo')
- if(!page){
- demo.textContent='“I built a blind comparison with three implementations of the same two interface tasks. I also kept the current design as a fourth option. A toolbar let the reader switch between Ember and Setup, move among A, B, C, and Current, and reveal which design instruction each letter represented.”'
- return
- }
- demo.innerHTML=group([page===1?'Ember':'Recovery','Setup'],'task',task)+'<br>'+
- (page===1?group(['A','B','C','Current'],'version',version):'')+'<div aria-live="polite"></div>'
- update()
-}
-function update(){
- const box=$('demo').querySelector('div')
- box.innerHTML=page===1?messages[task][version]:'<b>A</b>'+pairs[task][0]+'<div><b>B</b>'+pairs[task][1]+'</div>'
- move(box,8)
-}
-$('demo').onclick=e=>{
- const {key,i}=e.target.dataset
- if(!key)return
- if(key==='task')task=+i
- else version=+i
- for(const el of $('demo').querySelectorAll('[data-key="'+key+'"]'))el.setAttribute('aria-pressed',el===e.target)
- update()
-}
-function show(i){
- const dir=i>page?1:-1
- page=i
- task=version=0
- $('count').textContent='Draft 0'+(i+1)+' / 03'
- $('title').textContent=drafts[i][0]
- $('note').textContent=drafts[i][1]
- $('prev').disabled=!i
- $('next').textContent=i===2?'Back to journal':'Next draft →'
- render()
- dialog.scrollTop=0
- if(!reduce.matches) $('leaf').animate([
-  {transform:'perspective(900px) rotateY('+(-dir*58)+'deg) rotateZ('+dir*4+'deg)',opacity:.1,transformOrigin:dir>0?'left':'right'},
-  {transform:'perspective(900px) rotateY(0) rotateZ(0)',opacity:1,transformOrigin:dir>0?'left':'right'}
- ],{duration:380,easing:'cubic-bezier(.18,.82,.25,1)'})
-}
-document.querySelector('.sketch').onclick=()=>{show(0);dialog.showModal()}
-$('next').onclick=()=>page===2?dialog.close():show(page+1)
-$('prev').onclick=()=>show(page-1)
-</script>
+<script type="module" src="/shoal.js"></script>
 </html>
