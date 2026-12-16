@@ -134,6 +134,8 @@ new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting
   animate(performance.now())
 }).observe(pool)
-new ResizeObserver(resize).observe(document.body)
+new ResizeObserver(() => {
+  if (pool.clientWidth !== width) requestAnimationFrame(resize)
+}).observe(document.body)
 reduce.addEventListener('change',resize)
 resize()
