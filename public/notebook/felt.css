@@ -68,23 +68,23 @@
 .fieldNotes:has(.feltHome), .fieldNotes:has(.feltStory) { background: var(--f-paper); color: var(--f-ink); }
 html:has(.feltHome), html:has(.feltHome) body, html:has(.feltStory), html:has(.feltStory) body { background-color: #f1eadc; }
 html[data-theme="dark"]:has(.feltHome), html[data-theme="dark"]:has(.feltHome) body, html[data-theme="dark"]:has(.feltStory), html[data-theme="dark"]:has(.feltStory) body { background-color: #1b1915; }
-.fieldNotes:has(.feltHome) .fieldNotesHeader, .fieldNotes:has(.feltStory) .fieldNotesHeader {
+.fieldNotes[data-theme] .fieldNotesHeader {
   width: min(100% - 2 * var(--f-gutter), var(--f-rail));
   min-height: 84px;
   padding: 0;
   position: relative;
   z-index: 3;
 }
-.fieldNotes:has(.feltHome) .fieldNotesBrand, .fieldNotes:has(.feltStory) .fieldNotesBrand { font: 760 21px/1 var(--f-ui); letter-spacing: -.01em; color: inherit; }
-.fieldNotes:has(.feltHome) .fieldNotesNav a, .fieldNotes:has(.feltStory) .fieldNotesNav a {
+.fieldNotes[data-theme] .fieldNotesBrand { font: 760 21px/1 var(--f-ui); letter-spacing: -.01em; color: inherit; }
+.fieldNotes[data-theme] .fieldNotesNav a {
   min-height: 48px;
   padding-inline: 16px;
   border-radius: 999px;
   font: 600 15px/1 var(--f-ui);
   color: var(--f-ink-2);
 }
-.fieldNotes:has(.feltHome) .fieldNotesNav a[aria-current="page"], .fieldNotes:has(.feltStory) .fieldNotesNav a[aria-current="page"] { color: var(--f-on-felt); background: var(--f-felt); }
-.fieldNotes:has(.feltHome) .fieldNotesThemeControl, .fieldNotes:has(.feltStory) .fieldNotesThemeControl { width: 48px; height: 48px; flex-basis: 48px; color: var(--f-ink); background: transparent; border: 1.5px solid color-mix(in srgb, var(--f-ink) 22%, transparent); }
+.fieldNotes[data-theme] .fieldNotesNav a[aria-current="page"] { color: var(--f-on-felt); background: var(--f-felt); }
+.fieldNotes[data-theme] .fieldNotesThemeControl { width: 48px; height: 48px; flex-basis: 48px; color: var(--f-ink); background: transparent; border: 1.5px solid color-mix(in srgb, var(--f-ink) 22%, transparent); }
 .fieldNotes:has(.feltHome) :focus-visible, .fieldNotes:has(.feltStory) :focus-visible { outline: 3px solid var(--f-focus-paper); outline-offset: 3px; }
 /* iOS 26 Safari paints page content under the status bar, where the parked skip link would show. */
 .fieldNotes:has(.feltHome) .fieldNotesSkip:not(:focus), .fieldNotes:has(.feltStory) .fieldNotesSkip:not(:focus) { opacity: 0; }
@@ -574,8 +574,8 @@ html[data-route="page"]:not([data-study-ready]) #cover-home { visibility: hidden
   .feltStoryHead { grid-template-columns: minmax(0, 1fr); row-gap: 28px; }
 }
 @media (max-width: 640px) {
-  .fieldNotes:has(.feltHome) .fieldNotesHeader, .fieldNotes:has(.feltStory) .fieldNotesHeader { min-height: 68px; }
-  .fieldNotes:has(.feltHome) .fieldNotesNav a, .fieldNotes:has(.feltStory) .fieldNotesNav a { padding-inline: 12px; font-size: 14px; }
+  .fieldNotes[data-theme] .fieldNotesHeader { min-height: 68px; }
+  .fieldNotes[data-theme] .fieldNotesNav a { padding-inline: 12px; font-size: 14px; }
   .feltMasthead { padding: 16px 0 28px; }
   .fieldNotes .feltMasthead h1 { font-size: 34px; line-height: 1.02; }
   .feltCast { flex-direction: column; gap: 8px; }

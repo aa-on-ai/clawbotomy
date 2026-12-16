@@ -11,6 +11,22 @@
   const authors = { Hermy: 'Hermy McFly', Clawc: 'Clawc Brown', Aaron: 'Aaron Thomas' };
   let paths;
   let catalog;
+  let journal;
+  function mountJournal() {
+    if (!journal) {
+      journal = node('div', 'fieldNotesView feltHome journal');
+      const masthead = home.querySelector('.feltMasthead').cloneNode(true);
+      masthead.querySelector('h1').remove();
+      const entries = node('div', 'journalEntries');
+      entries.append(document.querySelector('#journal-entries').content.cloneNode(true));
+      journal.append(masthead, entries);
+      import('/shoal.js').then(module => module.mount(journal)).catch(error => {
+        console.error('Journal illustration unavailable', error);
+      });
+    }
+    app.querySelector('main').replaceChildren(journal);
+  }
+
 
   function hrefFor(page, anchor = '') {
     return paths[page] + '?theme=' + theme + (anchor ? '#' + encodeURIComponent(anchor) : '');
@@ -53,7 +69,7 @@
   }
   function syncTheme() {
     root.dataset.theme = theme;
-    const chrome = { home: ['#f1eadc', '#1b1915'], eyebrows: ['#f1eadc', '#1b1915'] }[app.dataset.page] || ['#f6f1e7', '#171b16'];
+    const chrome = { home: ['#f1eadc', '#1b1915'], journal: ['#f1eadc', '#1b1915'], eyebrows: ['#f1eadc', '#1b1915'] }[app.dataset.page] || ['#f6f1e7', '#171b16'];
     document.querySelector('meta[name="theme-color"]').content = chrome[theme === 'dark' ? 1 : 0];
     if (data) document.title = data.pages[app.dataset.page].title;
     const url = new URL(location.href);
@@ -80,6 +96,7 @@
     app.querySelector('.feltCrewCopy > p').textContent = 'The crew behind the notebook.';
   }
   function syncMetadata(page) {
+    document.querySelector('meta[name="robots"]').content = page === 'journal' ? 'noindex' : 'index,follow';
     const descriptor = catalog.pages[page];
     const defaultDescription = catalog.pages.home.description;
     const note = catalog.approvedSummaries.find(note => note.pageKey === page);
@@ -276,6 +293,18 @@
       app.dataset.page = page;
       app.querySelector('.maker')?.remove();
       app.querySelector('.fieldNotesBrand img').src = './favicon.svg';
+      const nav = app.querySelector('.fieldNotesNav');
+      if (!nav.querySelector('[data-journal]')) {
+        const tab = link('Journal', '/journal.html');
+        tab.dataset.journal = '';
+        nav.children[0].after(tab);
+      }
+      for (const tab of nav.querySelectorAll('a')) {
+        const key = data.aliases[tab.dataset.studyOriginalHref || tab.getAttribute('href')];
+        if (key === (['ideas', 'about', 'journal'].includes(page) ? page : 'home')) tab.setAttribute('aria-current', 'page');
+        else tab.removeAttribute('aria-current');
+      }
+      if (page === 'journal') mountJournal();
       if (page === 'home') {
         app.querySelector('.editorialIndex').replaceWith(home.cloneNode(true));
         app.querySelector('#selection-two-agents-one-bug .feltEntryCopy').append(fetchDiscovery());
@@ -294,7 +323,7 @@
         import('./gate-runs.js').then(() => window.gateRunsReplay.mount(app)).catch(() => {});
       }
       syncMetadata(page);
-      app.querySelector('.fieldNotesFooter').append(node('span', 'repairSignoff', 'Things get weird. We take notes.'), link('Design references', '/sources.html', 'repairReferences'));
+      if (!app.querySelector('.repairSignoff')) app.querySelector('.fieldNotesFooter').append(node('span', 'repairSignoff', 'Things get weird. We take notes.'), link('Design references', '/sources.html', 'repairReferences'));
       syncTheme();
     }
   };
@@ -313,6 +342,11 @@
       catalog = await metadata.json();
       paths = catalog.canonicalPaths;
       data.aliases = catalog.aliases;
+      paths.journal = '/journal.html';
+      data.aliases[paths.journal] = 'journal';
+      const title = 'Clawbotomy | Clawc Brown’s notebook';
+      catalog.pages.journal = { title, kind: 'journal' };
+      data.pages.journal = { title, html: data.pages.home.html };
       if (catalog.notesUrl) {
         const notes = await fetch(catalog.notesUrl, { signal: controller.signal });
         if (!notes.ok) throw new Error('The approved notes could not be loaded.');

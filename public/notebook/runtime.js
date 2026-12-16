@@ -21,16 +21,27 @@ function syncTheme() {
 }
 function navigate(name, push = false, anchor = '') {
   if (!data.pages[name]) return;
+  const firstVisit = !current;
   if (current) locations.set(current, scrollY);
   current = name;
   controlState = Object.fromEntries(Object.entries(data.controls).map(([key, spec]) => [key, spec.initial]));
-  document.getElementById('app').innerHTML = data.pages[name].html;
-  hydrateAssets(document.getElementById('app'));
+  const app = document.getElementById('app');
+  if (firstVisit) {
+    app.innerHTML = data.pages[name].html;
+    hydrateAssets(app);
+  } else if (name !== 'journal') {
+    // Preserve the live navigation, theme control and footer across routes.
+    const template = document.createElement('template');
+    template.innerHTML = data.pages[name].html;
+    const main = template.content.querySelector('main');
+    hydrateAssets(main);
+    app.querySelector('main').replaceWith(main);
+  }
   window.study?.afterNavigate(name);
   document.title = data.pages[name].title;
   syncTheme();
   if (push) history.pushState({ page: name, anchor }, '', window.study.hrefFor(name, anchor));
-  scrollTo(0, push ? 0 : locations.get(name) || 0);
+  scrollTo(0, push && name !== 'journal' ? 0 : locations.get(name) || 0);
   const target = anchor && document.getElementById(anchor);
   if (target) { target.scrollIntoView({ block: 'start' }); if (!target.hasAttribute('tabindex')) target.tabIndex = -1; target.focus({ preventScroll: true }); }
 }
