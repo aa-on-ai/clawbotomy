@@ -46,7 +46,7 @@
 .journal #cue:hover { color: var(--f-ink); }
 .journal #pool.ready p { position: absolute; inset: 0; color: transparent; overflow: hidden; margin: 0; }
 @media (max-width: 700px) {
-  .fieldNotes[data-theme] .fieldNotesHeader { display: grid; grid-template-columns: 1fr auto; gap: 0; padding-top: 8px; }
+  #app .fieldNotes[data-theme] .fieldNotesHeader { display: grid; grid-template-columns: 1fr auto; gap: 0; padding-top: 8px; }
   .fieldNotes .fieldNotesHeaderSide { display: contents; }
   .fieldNotes .fieldNotesThemeControl { grid-area: 1 / 2; }
   .fieldNotes .fieldNotesNav { grid-column: 1 / -1; justify-content: space-between; gap: 0; }

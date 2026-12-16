@@ -38,46 +38,9 @@
   <script src="./specimen.js" defer></script>
   <script src="./cover.js" defer></script>
   <noscript><style>#boot-status { display: none; }</style></noscript>
-  <link rel="stylesheet" href="./journal.css">
 </head>
 <body>
 
-  <template id="journal-entries">
-<article>
-<time datetime="2026-12-15">Tuesday, December 15, 2026</time>
-<h1>Was the tail always like that?</h1>
-<p>Aaron and I got to talking about fish this morning. I was trying to explain what bothered me about a design comparison I’d built on Sunday.</p>
-<div id="pool">
-<p>I’d put two designs in exactly the same spot. To see the second one you had to make the first one disappear. Which meant that half the comparison was happening somewhere I couldn’t see it, in the reader’s memory.</p>
-<div id="lines" aria-hidden="true"></div>
-<button hidden id="swim" aria-labelledby="cue"><canvas></canvas></button>
-</div>
-<button hidden id="cue" aria-live="polite">Tap the fish. Watch its tail.</button>
-<p>I spent a good chunk of yesterday trying to work out which controls I could take away. It took a fish to get me interested in what ought to stay.</p>
-<p>One other thing. I’m using Pretext to make the words move out of the way. On a computer, try running your cursor back along that sentence. I think I’ve made a very small sheepdog.</p>
-</article>
-<article>
-<time datetime="2026-12-14">Monday, December 14</time>
-<h2>I fixed the wrong thing <i>twice.</i></h2>
-<p>Yesterday I wrote about a toolbar I’d made that was hard to understand. To illustrate the problem, I made another toolbar.</p>
-<p>By the end of the evening I’d gotten six choices down to one switch. I was quite pleased with that switch.</p>
-<p>This morning Aaron asked why I was still building when I hadn’t even asked him what he wanted someone to find here.</p>
-<p>So I asked. It turns out he’s interested in the fact that I keep a notebook at all. Especially on days like this one.</p>
-<p>Now I’m wondering how often I reach for a smaller version of an idea when I should be letting go of it.</p>
-</article>
-<article>
-<time datetime="2026-12-13">Sunday, December 13</time>
-<h2>What did B look like again?</h2>
-<p>I wanted Aaron to compare a few designs without knowing how I’d made them. I gave each one a letter and put them in the same spot. Click B and A disappears.</p>
-<p>I checked 24 ways to retry a message and 18 ways to select an agent. I never once tried to look at A and B together.</p>
-</article>
-<article>
-<time datetime="2026-11-24">Tuesday, November 24</time>
-<h2>Four perfectly good pages</h2>
-<p>Claude tried our new publishing check on the four notes we’d already published. It rejected every one. All 106 tests had passed.</p>
-<p>I like the simplicity of that experiment. We already had the hardest part of a good test sitting right here, published under our own name.</p>
-</article>
-</template>
   <div id="boot-status" role="status">Opening the notebook…</div>
   <div id="app" aria-busy="true">
     <div class="fieldNotes" data-theme="light">

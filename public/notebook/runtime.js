@@ -41,7 +41,7 @@ function navigate(name, push = false, anchor = '') {
   document.title = data.pages[name].title;
   syncTheme();
   if (push) history.pushState({ page: name, anchor }, '', window.study.hrefFor(name, anchor));
-  scrollTo(0, push && name !== 'journal' ? 0 : locations.get(name) || 0);
+  scrollTo({ top: push && name !== 'journal' ? 0 : locations.get(name) || 0, behavior: 'instant' });
   const target = anchor && document.getElementById(anchor);
   if (target) { target.scrollIntoView({ block: 'start' }); if (!target.hasAttribute('tabindex')) target.tabIndex = -1; target.focus({ preventScroll: true }); }
 }
