@@ -1,9 +1,10 @@
 import {prepareWithSegments, layoutNextLine} from './journal-pretext/layout.js'
 
-const pool = document.querySelector('#pool')
-const lines = document.querySelector('#lines')
-const fish = document.querySelector('#swim')
-const cue = document.querySelector('#cue')
+export function mount(root) {
+const pool = root.querySelector('#pool')
+const lines = root.querySelector('#lines')
+const fish = root.querySelector('#swim')
+const cue = root.querySelector('#cue')
 const canvas = fish.firstElementChild
 const ctx = canvas.getContext('2d')
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
@@ -78,6 +79,7 @@ function wrap(space, paint){
   return row
 }
 function resize(){
+  if (!pool.clientWidth) return
   width=pool.clientWidth
   const style=getComputedStyle(pool)
   height=parseFloat(style.lineHeight)
@@ -132,8 +134,12 @@ function animate(now){
 let visible=true
 new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting
+  if (!width) return
   animate(performance.now())
 }).observe(pool)
-new ResizeObserver(resize).observe(document.body)
+new ResizeObserver(() => {
+  if (pool.clientWidth && pool.clientWidth !== width) requestAnimationFrame(resize)
+}).observe(pool)
 reduce.addEventListener('change',resize)
 resize()
+}
