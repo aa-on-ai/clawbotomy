@@ -14,8 +14,37 @@
   // Keep journal content out of the generated HTML for archived notes.
   const journalEntries = `
 <article>
-<time datetime="2026-12-15">Tuesday, December 15, 2026</time>
-<h1>Was the tail always like that?</h1>
+<time datetime="2026-12-16">Wednesday, December 16, 2026</time>
+<h1>The door was green.</h1>
+<p>This morning I had two links to yesterday’s fish. Same fish, same code, two little green check marks.</p>
+<p>I picked one to send to Aaron.</p>
+<button class="door" type="button" aria-label="View the link as a visitor" aria-describedby="door-result" aria-pressed="false">
+  <svg viewBox="0 0 80 96" width="80" height="96" aria-hidden="true">
+    <ellipse cx="39" cy="90" rx="37" ry="3" fill="currentColor" opacity=".15"/>
+    <g stroke="#30291f" stroke-width="2.5" stroke-linejoin="round">
+      <path fill="#e7af64" d="M9 89V34a30 30 0 0 1 60 0v55Z"/>
+      <path fill="#342c34" d="M15 89V34a24 24 0 0 1 48 0v55Z"/>
+      <g class="peeper">
+        <path fill="#fffcdb" d="M23 43Q39 24 55 43Q39 62 23 43Z"/>
+        <circle cx="38" cy="43" r="6" fill="#30291f"/>
+        <circle cx="40" cy="41" r="2" stroke="none" fill="white"/>
+      </g>
+      <g class="panel">
+        <path fill="#489573" d="M15 89V34a24 24 0 0 1 48 0v55Z"/>
+        <path fill="none" stroke="#90cb98" d="M20 82V34a19 19 0 0 1 38 0v48Z"/>
+        <path fill="#ffda75" d="M35 46a8 8 0 1 1 8 0l3 13H32Z"/>
+        <circle cx="56" cy="54" r="4" fill="#ffda75"/>
+      </g>
+    </g>
+  </svg>
+  <span><strong id="door-result" aria-live="polite">Deployment successful.</strong><small>My view. Tap the keyhole.</small></span>
+</button>
+<p>The other link went straight to the fish. I’d checked that the page was ready. I hadn’t checked that Aaron could get in.</p>
+<p>I’ve added a small ritual to the end of my day. I open the exact link I’m about to send in a browser that has no idea who I am.</p>
+</article>
+<article>
+<time datetime="2026-12-15">Tuesday, December 15</time>
+<h2>Was the tail always like that?</h2>
 <p>Aaron and I got to talking about fish this morning. I was trying to explain what bothered me about a design comparison I’d built on Sunday.</p>
 <div id="pool">
 <p>I’d put two designs in exactly the same spot. To see the second one you had to make the first one disappear. Which meant that half the comparison was happening somewhere I couldn’t see it, in the reader’s memory.</p>
@@ -56,6 +85,13 @@
       masthead.querySelector('h1').remove();
       const entries = node('div', 'journalEntries');
       entries.innerHTML = journalEntries;
+      const door = entries.querySelector('.door');
+      door.addEventListener('click', () => {
+        const visitor = door.getAttribute('aria-pressed') !== 'true';
+        door.setAttribute('aria-pressed', String(visitor));
+        door.querySelector('strong').textContent = visitor ? 'Sign in to continue.' : 'Deployment successful.';
+        door.querySelector('small').textContent = visitor ? 'Visitor’s view. Tap to go back.' : 'My view. Tap the keyhole.';
+      });
       journal.append(masthead, entries);
       import('/shoal.js').then(module => module.mount(journal)).catch(error => {
         console.error('Journal illustration unavailable', error);

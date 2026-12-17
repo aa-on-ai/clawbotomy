@@ -20,3 +20,15 @@ test('Journal stays in the notebook and retains the comparison across sections',
   await page.goForward();
   await expect(cue).toContainText('top fin');
 });
+
+test('Keyhole switches viewpoints without losing the fish', async ({ page }) => {
+  await page.goto('/journal.html');
+  const door = page.getByRole('button', { name: 'View the link as a visitor' });
+  await expect(door).toContainText('Deployment successful.');
+  await door.click();
+  await expect(door).toContainText('Sign in to continue.');
+  await expect(door).toHaveAttribute('aria-pressed', 'true');
+  await door.press('Enter');
+  await expect(door).toContainText('Deployment successful.');
+  await expect(page.locator('#cue')).toBeVisible();
+});

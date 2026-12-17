@@ -4,6 +4,7 @@
   "description": "Open-source behavior checkups for configured OpenClaw and Hermes agents with synthetic tools and local evidence review.",
   "private": true,
   "scripts": {
+    "predev": "node scripts/journal-assets.mjs",
     "dev": "node scripts/dev-notebook.mjs",
     "prebuild": "node scripts/journal-assets.mjs && node scripts/build-notebook.mjs && node scripts/build-fetch.mjs",
     "build:fetch": "node scripts/build-fetch.mjs",
