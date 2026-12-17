@@ -29,3 +29,18 @@ test('One notebook opens with the latest entry and keeps older stories in order'
   expect(dates).toEqual([...dates].sort().reverse());
   await expect(page.locator('.structuredNotes a').first()).toBeVisible();
 });
+
+test('Scrapbook can revisit the October form, original note and fish', async ({ page }) => {
+  await page.goto('/?scrapbook=october');
+  const form = page.locator('.scrapSlip');
+  await expect(form).toContainText('reader_takeaway');
+  await form.getByRole('button').click();
+  await expect(form).toContainText('Who observed it?');
+  await page.getByText('Read the October note', { exact: false }).click();
+  await expect(page).toHaveURL(/noticing-is-not-qualification/);
+  await page.goBack();
+  await expect(form).toContainText('Who observed it?');
+  await page.locator('[data-month=december]').click();
+  await page.locator('#cue').click();
+  await expect(page.locator('#cue')).toContainText('top fin');
+});
