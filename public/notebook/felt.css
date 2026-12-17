@@ -120,7 +120,7 @@ html[data-theme="dark"]:has(.feltHome), html[data-theme="dark"]:has(.feltHome) b
   color: var(--f-on-felt);
   background: var(--f-fibre), var(--f-felt);
 }
-.feltHero { padding: clamp(20px, 2vw, 28px) max(var(--f-gutter), (100% - var(--f-rail)) / 2) clamp(48px, 6vw, 80px); }
+.feltHero { padding: clamp(28px, 3vw, 44px) max(var(--f-gutter), (100% - var(--f-rail)) / 2); }
 .feltHeroCopy, .feltTableCopy { grid-area: copy; position: relative; z-index: 2; }
 .fieldNotes .feltHero :focus-visible, .fieldNotes .feltTable :focus-visible { outline: 3px solid var(--f-focus-felt); outline-offset: 3px; }
 .fieldNotes .feltHero h2 { margin: 0 0 16px; font-size: clamp(46px, 5vw, 66px); line-height: .92; letter-spacing: -.03em; color: var(--f-on-felt); }
@@ -583,7 +583,6 @@ html[data-route="page"]:not([data-study-ready]) #cover-home { visibility: hidden
   .feltCast li { font-size: 16px; }
   .feltCast strong { display: inline; font-size: inherit; }
   .feltCast .feltAvatar { flex-basis: 40px; width: 40px; height: 40px; }
-  .feltHero { padding-top: 28px; padding-bottom: 48px; }
   .fieldNotes .feltHero h2 { margin-bottom: 12px; font-size: 46px; letter-spacing: -.022em; }
   .feltDeck { font-size: 17px; }
   .feltTools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 16px; }
