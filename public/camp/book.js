@@ -131,6 +131,7 @@ let lining,
 let best = "",
   turn = 0,
   focus = 0,
+  zoom = 0,
   mode = "start",
   earned = false,
   drag,
@@ -168,7 +169,7 @@ function resize() {
   const r = Math.min(2, devicePixelRatio || 1);
   canvas.width = Math.round(width * r);
   canvas.height = Math.round(height * r);
-  if (!narrow) focus = 0;
+  if (!narrow) focus = zoom = 0;
   if (ready) {
     controls();
     draw();
@@ -179,7 +180,7 @@ function resize() {
 function leaf(progress, front, reverse, rigid = false) {
   const angle = progress * Math.PI,
     lift = Math.sin(angle),
-    n = 80,
+    n = rigid ? 1 : 48,
     step = W / n;
   let x = 0,
     z = 0;
@@ -191,6 +192,18 @@ function leaf(progress, front, reverse, rigid = false) {
     const y = -z * 0.081,
       ny = -nz * 0.081,
       dx = nx - x;
+    if (rigid) {
+      // A single affine projection keeps the rigid cover intact, including its lining.
+      ctx.save();
+      ctx.transform(Math.cos(angle), -lift * 0.081, 0, 1, 0, 0);
+      if (dx < 0) {
+        ctx.translate(W, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(dx < 0 ? reverse : front, 0, 0, W, H);
+      ctx.restore();
+      return;
+    }
     if (Math.abs(dx) > 0.02) {
       ctx.save();
       ctx.transform(dx / step, (ny - y) / step, 0, 1 + z * 0.00015, x, y);
@@ -255,7 +268,7 @@ function draw() {
   ctx.clearRect(0, 0, width, height);
   const single = Math.min(width / 1010, height / 1230, 1.15),
     both = Math.min(width / 1860, height / 1230, 1.15);
-  scale = single + (both - single) * turn * (1 - Math.abs(focus));
+  scale = single + (both - single) * turn * (1 - zoom);
   spine = width / 2 - scale * (395 * (1 - turn) + focus * 390 * turn);
   topY = height / 2 - 526 * scale;
   ctx.translate(spine, topY);
@@ -273,49 +286,48 @@ function draw() {
     for (let j = 0; j < 8; j++)
       box(ctx, 815, y + 6 + j * 8, 2, 4, 1, "#ffebcb");
   }
-  ctx.drawImage(turn > 0 && turn < 0.33 ? paper : right, 0, 0);
-  if (turn === 1) {
-    stack(-1, 1);
-    ctx.drawImage(left, -W, 0);
-  } else if (turn === 0) {
-    ctx.save();
-    ctx.translate(-16, -16);
-    ctx.scale(1.035, 1.035);
-    ctx.drawImage(face, 0, 0);
-    ctx.restore();
-  } else {
-    // Back of the moving cover supports the left stack before any leaf lands.
-    const board = clamp(turn * 1.75);
+  ctx.drawImage(right, 0, 0);
+  // Paint the resting leaves first. On each side of the hinge the nearest
+  // vertical leaf is on top. The cover must occlude every leaf until upright.
+  const board = ease(clamp(turn / 0.7));
+  function coverAtAngle() {
     ctx.save();
     ctx.translate(0, -16);
     ctx.scale(1.035, 1.035);
-    if (board < 1) leaf(board, face, lining, true);
+    leaf(board, face, lining, true);
     ctx.restore();
-    if (board === 1) {
-      stack(-1, 1);
-      ctx.drawImage(lining, -W, 0);
-    }
-    const shade = Math.sin(turn * Math.PI);
-    tint(ctx, 0, 0, W, H, ["rgba(48,25,8," + 0.4 * shade + ")", "transparent"]);
-    // Draw the two stacks from the bottom toward the highest leaf.
-    const order = [0, 1, 2, 3, 4, 5].sort(
-      (a, b) =>
-        Math.abs(turn - 0.39 - 0.055 * b) - Math.abs(turn - 0.39 - 0.055 * a),
-    );
-    for (const i of order) {
-      const p = clamp((turn - 0.055 * (i + 1)) / 0.67);
-      if (p === 0) {
-        // Remaining leaves are under the ones already turning.
-        continue;
-      }
-      if (p === 1) {
-        ctx.drawImage(i === 5 ? left : leaves[i], -W, 0);
-        continue;
-      }
-      leaf(p, leaves[i], i === 5 ? left : leaves[i]);
-    }
   }
-  if (turn > 0.01) {
+  if (board > 0.5) {
+    // Grow the exposed stack under the lining, never in front of it.
+    ctx.save();
+    ctx.scale(-Math.cos(board * Math.PI), 1);
+    ctx.globalAlpha = clamp((board - 0.78) / 0.22);
+    stack(-1, 1);
+    ctx.restore();
+    coverAtAngle();
+  }
+  const shade = Math.sin(turn * Math.PI);
+  if (turn > 0 && turn < 1)
+    tint(ctx, 0, 0, W, H, [
+      "rgba(48,25,8," + 0.38 * shade + ")",
+      "transparent",
+    ]);
+  const sheets = leaves.map((front, i) => ({
+    front,
+    back: i === leaves.length - 1 ? left : leaves[i + 1],
+    p: ease(clamp((turn - 0.12 - 0.09 * i) / 0.7)),
+  }));
+  function sheet({ p, front, back }) {
+    if (p === 0) ctx.drawImage(front, 0, 0);
+    else if (p === 1) ctx.drawImage(back, -W, 0);
+    else leaf(p, front, back);
+  }
+  for (const page of sheets) if (page.p > 0.5) sheet(page);
+  for (const page of sheets.reverse()) if (page.p <= 0.5) sheet(page);
+  if (board <= 0.5) coverAtAngle();
+  if (turn > 0) {
+    ctx.save();
+    ctx.globalAlpha = clamp((turn - 0.34) / 0.22);
     tint(ctx, -80, 0, 160, H, [
       "transparent",
       "#5e2f0912",
@@ -323,6 +335,7 @@ function draw() {
       "#5e2f0918",
       "transparent",
     ]);
+    ctx.restore();
   }
   if (mode === "party" && turn === 1) celebrate();
 }
@@ -433,24 +446,41 @@ function move(to, side = 0) {
   busy = true;
   const from = turn,
     old = focus,
+    oldZoom = zoom,
     t = performance.now();
-  if (from === 0) focus = side;
+  if (from === 0 && to === 1) {
+    focus = side;
+    zoom = Math.abs(side);
+  }
   function tick(now) {
     const f = reduced.matches
       ? 1
       : clamp(
           (now - t) /
-            (from === to ? 430 : Math.max(240, 1200 * Math.abs(to - from))),
+            (from === to
+              ? Math.max(
+                  110,
+                  165 *
+                    Math.max(
+                      Math.abs(side - old),
+                      Math.abs(oldZoom - Math.abs(side)),
+                    ),
+                )
+              : Math.max(160, 980 * Math.abs(to - from))),
         );
     turn = from + (to - from) * ease(f);
-    if (from === 1 && to === 1) focus = old + (side - old) * ease(f);
+    if (from === 1 && to === 1) {
+      focus = old + (side - old) * ease(f);
+      zoom = oldZoom + (Math.abs(side) - oldZoom) * ease(f);
+    }
     draw();
     if (f < 1) frame = requestAnimationFrame(tick);
     else {
       busy = false;
       turn = to;
       focus = side;
-      if (!narrow) focus = 0;
+      zoom = Math.abs(side);
+      if (!narrow) focus = zoom = 0;
       if (!turn && mode === "party") {
         mode = earned ? "done" : "start";
         pages();
@@ -476,15 +506,32 @@ canvas.onpointerdown = (e) => {
     y = (e.clientY - topY) / scale;
   if (y < -20 || y > 1070 || x < (turn ? -800 : -30) || x > 895) return;
   canvas.setPointerCapture(e.pointerId);
-  drag = { start: e.clientX, x, y, from: turn, span: W * scale, old: focus };
+  drag = {
+    startY: e.clientY,
+    start: e.clientX,
+    x,
+    y,
+    from: turn,
+    span: W * scale,
+    old: focus,
+  };
 };
 canvas.onpointermove = (e) => {
   if (!drag || !e.isPrimary) return;
   const delta = drag.start - e.clientX;
   if (Math.abs(delta) < 7 && !drag.moved) return;
   drag.moved = true;
-  if (narrow && drag.old !== 0 && drag.from) return;
-  if (!drag.from && narrow) focus = -1;
+  if (narrow && drag.old === -1 && delta <= 0) focus = -1;
+  if (narrow && drag.old !== 0 && drag.from && (drag.old === 1 || delta > 0)) {
+    turn = 1;
+    focus = Math.max(-1, Math.min(1, drag.old + (2 * delta) / drag.span));
+    draw();
+    return;
+  }
+  if (!drag.from && narrow) {
+    focus = -1;
+    zoom = 1;
+  }
   turn = clamp(drag.from + delta / drag.span);
   draw();
 };
@@ -493,24 +540,30 @@ function finish(e, cancel) {
   const d = drag;
   drag = null;
   const delta = d.start - e.clientX;
-  if (cancel) return move(d.from, d.old);
+  if (cancel || (!d.moved && Math.abs(e.clientY - d.startY) > 12))
+    return move(d.from, d.old);
   if (d.moved) {
     if (narrow && d.old !== 0 && d.from) {
-      if (Math.abs(delta) < 30) return;
-      if (delta > 0) move(1, 1);
-      else back.click();
+      if (Math.abs(delta) < 30) move(1, d.old);
+      else if (delta > 0) move(1, 1);
+      else if (d.old === 1) move(1, -1);
+      else move(0);
     } else {
       const target =
         Math.abs(delta) > d.span * 0.22 ? Number(delta > 0) : d.from;
       move(target, target && narrow ? (d.from ? 0 : -1) : 0);
     }
-  } else if (!turn) move(1, narrow ? (earned && d.x > 710 ? 1 : -1) : 0);
+  } else if (!turn)
+    move(
+      1,
+      narrow ? (earned && d.x > 710 && d.y > 645 && d.y < 865 ? 1 : -1) : 0,
+    );
   else if (focus === -1) next();
   else if (d.x < 0) move(0);
   else next();
 }
 canvas.onpointerup = (e) => finish(e, false);
-canvas.onpointercancel = (e) => finish(e, true);
+canvas.onpointercancel = canvas.onlostpointercapture = (e) => finish(e, true);
 window.addEventListener("keydown", (e) => {
   if (!ready || busy || drag) return;
   if (e.key === "ArrowRight") next();
@@ -543,7 +596,7 @@ Promise.all([
     inside.font = "46px Knewave";
     inside.fillText("The indoor scouts", 384, 511);
     lining = inside.canvas;
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 3; i++) {
       const g = surface();
       g.drawImage(paper, 0, 0);
       g.fillStyle = ["#c65b31", "#456552", "#c59652"][i % 3];
@@ -565,9 +618,6 @@ Promise.all([
         [128, 260],
         [360, 350],
         [22, 400],
-        [222, 490],
-        [145, 652],
-        [351, 182],
       ][i];
       g.drawImage(art, sx, sy, 332, 332, 188, 316, 392, 392);
       g.restore();
