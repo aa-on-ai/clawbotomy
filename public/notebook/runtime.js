@@ -29,7 +29,7 @@ function navigate(name, push = false, anchor = '') {
   if (firstVisit) {
     app.innerHTML = data.pages[name].html;
     hydrateAssets(app);
-  } else if (name !== 'journal') {
+  } else if (name !== 'home') {
     // Preserve the live navigation, theme control and footer across routes.
     const template = document.createElement('template');
     template.innerHTML = data.pages[name].html;
@@ -41,7 +41,7 @@ function navigate(name, push = false, anchor = '') {
   document.title = data.pages[name].title;
   syncTheme();
   if (push) history.pushState({ page: name, anchor }, '', window.study.hrefFor(name, anchor));
-  scrollTo({ top: push && name !== 'journal' ? 0 : locations.get(name) || 0, behavior: 'instant' });
+  scrollTo({ top: push && name !== 'home' ? 0 : locations.get(name) || 0, behavior: 'instant' });
   const target = anchor && document.getElementById(anchor);
   if (target) { target.scrollIntoView({ block: 'start' }); if (!target.hasAttribute('tabindex')) target.tabIndex = -1; target.focus({ preventScroll: true }); }
 }

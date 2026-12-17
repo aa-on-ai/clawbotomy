@@ -53,26 +53,8 @@
   .fieldNotes .fieldNotesHeader .fieldNotesNav a { padding-inline: clamp(6px, 2vw, 12px); font-size: 14px; }
 }
 
-.journalEntries .door {
-  display: flex;
-  align-items: center;
-  gap: clamp(10px, 3vw, 24px);
-  margin: 0 0 1.35em;
-  text-align: left;
-  color: var(--f-ink);
-  text-transform: none;
-  letter-spacing: normal;
-}
-.door svg { flex: none; width: clamp(62px, 17vw, 80px); }
-.door strong { font: italic clamp(20px, 3vw, 26px)/1.15 Georgia, serif; }
-.door small { display: block; margin-top: 6px; font: 16px/1.25 var(--font-allo); color: var(--f-lobster-ink); }
-.door .panel { transform-origin: 15px 50px; transition: transform .45s cubic-bezier(.2,.85,.26,1.12); }
-.door:is(:hover,:focus-visible) .panel { transform: perspective(180px) rotateY(-24deg); }
-.door[aria-pressed="true"] .panel { transform: perspective(180px) rotateY(-91deg); }
-.door .peeper { transform-origin: 39px 43px; }
-.door[aria-pressed="true"] .peeper { animation: journal-blink .35s .55s; }
-@keyframes journal-blink { 50% { transform: scaleY(.06); } }
-@media (prefers-reduced-motion: reduce) {
-  .door .panel { transition: none; }
-  .door[aria-pressed="true"] .peeper { animation: none; }
-}
+.journalEntries .structuredNotes { width: auto; margin: 0; }
+.journalEntries .structuredNotes article { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.journalEntries .storyAuthor { font: 16px var(--font-allo); color: var(--f-lobster-ink); }
+.journalEntries .storyLink::after { content: ' ↗'; color: var(--f-lobster-ink); }
+.journalEntries .storyLink:hover { color: var(--f-lobster-ink); }
