@@ -64,9 +64,12 @@ function cover() {
   g.translate(413, 0);
   g.fillStyle = "#ffe3ac";
   g.textAlign = "center";
-  g.font = "600 101px Field";
-  g.fillText("Clawbotomy", 0, 199, 595);
-  g.font = "italic 37px Georgia";
+  g.font = "106px Knewave";
+  g.save();
+  g.rotate(-0.043);
+  g.fillText("clawbotomy", -6, 177, 582);
+  g.restore();
+  g.font = "600 47px Caveat";
   g.fillText("Field notes from indoor camp", 0, 257);
   g.save();
   g.translate(0, 555);
@@ -87,7 +90,7 @@ function cover() {
   g.clip();
   g.drawImage(art, 90, 248, 625, 625, -233, -233, 466, 466);
   g.restore();
-  g.font = "italic 30px Georgia";
+  g.font = "600 38px Caveat";
   g.fillText("Aaron, Clawc & Hermy", 0, 898);
   g.fillStyle = "#f59753";
   g.fillRect(-53, 935, 106, 3);
@@ -152,7 +155,8 @@ function controls() {
         : {
             start: "Take the scissors",
             party: "✂  Cut it short",
-            done: best + "Play again",
+            done:
+              (narrow ? best.replace("Snipped in ", "") : best) + "Play again",
           }[mode];
   canvas.dataset.state = turn === 0 ? "closed" : mode;
 }
@@ -336,7 +340,7 @@ function pages() {
     g.lineTo(516, 472);
     g.stroke();
     g.fillStyle = "#b99b73";
-    g.font = "italic 60px Georgia";
+    g.font = "600 77px Caveat";
     g.textAlign = "center";
     if (mode === "start") g.fillText("?", 394, 366);
     g.fillText("?", 620, 366);
@@ -349,19 +353,19 @@ function pages() {
     g.stroke();
     g.fillStyle = "#895836";
     g.textAlign = "center";
-    g.font = "italic 31px Georgia";
+    g.font = "600 40px Caveat";
     g.fillText(
       mode === "party" ? "How long does this go on?" : "One skill, one patch.",
       370,
       547,
     );
-    g.font = "italic 28px Georgia";
+    g.font = "600 36px Caveat";
     g.fillText("Not yet earned", 360, 815);
     g.save();
     g.globalAlpha = 0.23;
     g.drawImage(patch, 269, 618, 182, 182);
     g.restore();
-    g.font = "italic 29px Georgia";
+    g.font = "600 37px Caveat";
     g.fillText(
       mode === "party"
         ? "Snip when you’ve had enough."
@@ -515,7 +519,12 @@ window.addEventListener("keydown", (e) => {
 });
 window.addEventListener("resize", resize);
 art.src = "/camp/spread.png";
-Promise.all([art.decode(), document.fonts.load("600 101px Field")])
+Promise.all([
+  art.decode(),
+  document.fonts.load("106px Knewave"),
+  document.fonts.load("600 47px Caveat"),
+  document.fonts.load("550 16px Allo"),
+])
   .then(() => {
     face = cover();
     paper = endpaper();
@@ -527,11 +536,11 @@ Promise.all([art.decode(), document.fonts.load("600 101px Field")])
     inside.strokeStyle = "#966d45";
     inside.lineWidth = 3;
     inside.strokeRect(130, 330, 510, 265);
-    inside.font = "italic 36px Georgia";
+    inside.font = "600 46px Caveat";
     inside.textAlign = "center";
     inside.fillStyle = "#633d24";
     inside.fillText("This book belongs to", 384, 420);
-    inside.font = "500 46px Field";
+    inside.font = "46px Knewave";
     inside.fillText("The indoor scouts", 384, 511);
     lining = inside.canvas;
     for (let i = 0; i < 6; i++) {
@@ -544,7 +553,7 @@ Promise.all([art.decode(), document.fonts.load("600 101px Field")])
       g.lineWidth = 2;
       g.strokeRect(64, 75, W - 128, H - 150);
       g.fillStyle = "#74502d";
-      g.font = "italic 26px Georgia";
+      g.font = "600 33px Caveat";
       g.textAlign = "center";
       g.fillText("Indoor camp", W / 2, 126);
       g.fillText("–  " + (i + 1) + "  –", W / 2, 916);

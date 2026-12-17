@@ -8,8 +8,18 @@
   <link rel="preload" href="/camp/spread.png" as="image" />
   <style>
     @font-face {
-      font-family: Field;
-      src: url(/notebook/assets/fraunces.woff2);
+      font-family: Knewave;
+      src: url(/camp/knewave.ttf);
+    }
+    @font-face {
+      font-family: Caveat;
+      font-weight: 400 700;
+      src: url(/camp/caveat.ttf);
+    }
+    @font-face {
+      font-family: Allo;
+      font-weight: 100 900;
+      src: url(/notebook/assets/allo/AlloVariableFriendly.woff2);
     }
     * {
       box-sizing: border-box;
@@ -22,8 +32,8 @@
       display: grid;
       grid-template-rows: 1fr auto;
       font:
-        16px Georgia,
-        serif;
+        550 16px Allo,
+        sans-serif;
     }
     canvas {
       display: block;
@@ -71,12 +81,15 @@
       outline-offset: 3px;
     }
     @media (max-width: 550px) {
+      button {
+        padding-inline: 5px;
+      }
       nav {
-        gap: 4px;
+        gap: 2px;
         font-size: 15px;
       }
       #act {
-        padding-inline: 16px;
+        padding-inline: 12px;
       }
     }
   </style>
