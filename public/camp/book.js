@@ -156,7 +156,6 @@ const cast = ["aaron", "clawc", "hermy"].map((name) => {
 const names = ["Scissors", "Memory", "Quiet", ...fieldwork.map((n) => n.name)];
 const last = names.length - 1;
 const pond = document.querySelector("#pond");
-const original = document.querySelector("#original");
 const titles = [
   "The shortest celebration",
   "Who’s here?",
@@ -207,7 +206,6 @@ function hidePond() {
   pond.style.left = "-4000px";
 }
 function clearTargets() {
-  original.hidden = true;
   targets.replaceChildren();
   hidePond();
 }
@@ -234,28 +232,13 @@ function controls() {
     if (!busy && !drag) indexControls(hit);
     return;
   }
-  if (turn && entry >= 3 && focus !== 1 && !busy && !drag) {
-    const note = fieldwork[entry - 3];
-    original.href = note.slug
-      ? "/notes/" + note.slug
-      : "/journal.html#:~:text=" +
-        encodeURIComponent(note.title.replace(/\.$/, ""));
-    original.hidden = false;
-    Object.assign(original.style, {
-      left: spine - 475 * scale + "px",
-      top: topY + 917 * scale + "px",
-      width: 335 * scale + "px",
-      height: 103 * scale + "px",
-      fontSize: 36 * scale + "px",
-    });
-  }
   back.hidden = view.hidden = !turn;
   back.textContent = focus === 1 ? "← Story" : entry ? "← Prev" : "← Cover";
   view.hidden =
     !turn || (!entry && focus !== 1) || (entry === last && focus !== -1);
   count.disabled = !ready;
   count.textContent = turn
-    ? "☰  " + (entry + 1) + " / " + names.length
+    ? "Contents   " + (entry + 1) + " / " + names.length
     : "Contents";
   act.textContent = !turn
     ? "Open field book →"
@@ -276,8 +259,8 @@ function controls() {
       width: w * scale + "px",
       height: h * scale + "px",
     });
-    b.onclick = () => {
-      if (!busy && !drag) fn();
+    b.onclick = (event) => {
+      if (!busy && !drag) fn(event.isTrusted && event.detail === 0);
     };
     targets.append(b);
     return b;
@@ -334,12 +317,13 @@ function controls() {
         hit(
           label,
           ...rect,
-          () => {
+          (keyboard) => {
             note.step = next;
             refresh(note.results[next]);
-            targets
-              .querySelector(".experiment")
-              ?.focus({ preventScroll: true });
+            if (keyboard)
+              targets
+                .querySelector(".experiment")
+                ?.focus({ preventScroll: true });
           },
           "experiment",
         );
@@ -394,20 +378,6 @@ function controls() {
   }
   if (turn && focus === -1 && !entry)
     hit("Play scissors", -375, 536, 152, 120, () => move(1, 1));
-  if (focus !== -1)
-    names
-      .slice(0, 4)
-      .forEach((name, i) =>
-        hit(
-          "Entry " + (i + 1) + ": " + name,
-          turn ? 769 : 795,
-          24 + i * 120,
-          105,
-          112,
-          () => jump(i),
-          "flag",
-        ),
-      );
   function corner(dir, x) {
     const b = hit(
       dir > 0 ? "Turn forward" : "Turn back",
@@ -563,26 +533,6 @@ function draw() {
   ctx.translate(spine, topY);
   ctx.scale(scale, scale);
   stack(1, 1);
-  for (let i = 0; i < 4 && !(turn === 1 && entry === -1); i++) {
-    const y = 24 + i * 120;
-    box(
-      ctx,
-      745,
-      y,
-      132,
-      110,
-      15,
-      ["#ad4220", "#ad7023", "#28645d", "#31566e"][i],
-    );
-    ctx.fillStyle = "#fff3cd";
-    ctx.textAlign = "center";
-    ctx.font = "700 49px Caveat";
-    if (i === 3) ctx.drawImage(art, 312, 846, 107, 76, 797, y + 29, 67, 48);
-    else ctx.fillText(won[i] ? "✓" : String(i + 1), 830, y + 70);
-    for (let j = 0; j < 10; j++)
-      box(ctx, 862, y + 8 + j * 10, 2, 5, 1, "#ffebcb");
-  }
-
   ctx.drawImage(flip && flip.dir > 0 ? flip.to.right : right, 0, 0);
   // Paint the resting leaves first. On each side of the hinge the nearest
   // vertical leaf is on top. The cover must occlude every leaf until upright.
@@ -701,12 +651,6 @@ function scissors() {
     if (mode === "start") g.fillText("?", 394, 366);
     g.fillText("?", 620, 366);
     g.drawImage(paper, 0, 0, 729, 516, 18, 482, 729, 516);
-    g.strokeStyle = "#8e6441";
-    g.setLineDash([6, 7]);
-    g.lineWidth = 2;
-    g.beginPath();
-    g.arc(360, 748, 158, 0, 7);
-    g.stroke();
     g.fillStyle = "#895836";
     g.textAlign = "center";
     g.font = "600 40px Caveat";

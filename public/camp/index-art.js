@@ -190,22 +190,13 @@ function endIndex(side) {
     const i = j + side * 7,
       y = rowTop + (j + 0.5) * rowHeight;
     const current = i === bookmark?.entry;
-    if (current) {
-      g.fillStyle = "#eab74466";
-      g.beginPath();
-      g.moveTo(144, y - 16);
-      g.lineTo(692, y - 27);
-      g.lineTo(687, y + 22);
-      g.lineTo(139, y + 26);
-      g.fill();
-    }
     badgeSketch(g, i, 96, y);
     g.save();
     g.translate(167, y + 13);
     g.rotate(Math.sin(i * 19.5) * 0.012);
     g.textAlign = "left";
     g.font = "700 43px Caveat";
-    g.fillStyle = "#423321";
+    g.fillStyle = current ? "#a03b1c" : "#423321";
     const title = titles[i].replace(/\.$/, ""),
       w = Math.min(445, g.measureText(title).width);
     g.fillText(title, 0, 0, 445);

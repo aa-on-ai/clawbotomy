@@ -53,24 +53,12 @@
       position: absolute;
       padding: 0;
       border-radius: 14px;
+      -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
     }
     #targets .badge,
     #targets .object {
       border-radius: 50%;
-    }
-    #targets .object {
-      outline: 2px dashed #fffbdd;
-      box-shadow:
-        0 0 0 3px #85411eb0,
-        0 0 15px #fcb34080;
-    }
-    #targets button:hover,
-    #targets button:focus-visible {
-      outline: 3px solid #ffce52;
-      background: #fff4ad33;
-      box-shadow: 0 0 18px #efac45;
-      transform: scale(1.04);
     }
     #targets .corner {
       cursor: grab;
@@ -82,15 +70,6 @@
     }
     #targets .cover {
       border-radius: 50%;
-    }
-    #targets .cover:hover,
-    #targets .cover:focus-visible {
-      background: transparent;
-      transform: none;
-      box-shadow: 0 0 15px #ffa63e99;
-    }
-    #targets .cover:hover:not(:focus-visible) {
-      outline: none;
     }
     #count {
       font: 700 22px Caveat;
@@ -131,8 +110,8 @@
       min-height: 46px;
       border-radius: 28px;
     }
-    button:hover {
-      background: #ffffff45;
+    nav button:hover {
+      color: #973c1b;
     }
     #act {
       background: #223f35;
@@ -159,23 +138,11 @@
         padding-inline: 12px;
       }
     }
-    #targets .experiment:hover,
-    #targets .specimen:hover,
-    #targets .experiment:focus-visible {
-      transform: none;
-      border-radius: 8px;
-    }
-    #targets .specimen:hover {
-      outline: 2px solid #fff1b0;
-      background: #fff0a21f;
-      box-shadow: 0 0 10px #b8823a80;
-    }
     #count {
       padding: 5px 10px;
-      border: 1px solid #79563166;
     }
     #count:hover {
-      background: #ffefd4;
+      color: #973c1b;
     }
     #pond {
       position: absolute;
@@ -224,35 +191,7 @@
       text-align: center;
     }
     #cue:hover {
-      background: #fff6db88;
-    }
-    #targets .story-link:hover,
-    #targets .story-link:focus-visible {
-      transform: none;
-      box-shadow: none;
-      outline: none;
-      background: linear-gradient(
-          178deg,
-          transparent 31%,
-          #ffbf4559 32%,
-          #ffbf4559 70%,
-          transparent 71%
-        )
-        center right/86% 100% no-repeat;
-    }
-    #targets .story-link:focus-visible {
-      outline: 2px dashed #963c20;
-    }
-    #original:not([hidden]) {
-      position: absolute;
-      display: grid;
-      place-items: center;
-      color: #914125;
-      font: 700 21px Caveat;
-      text-underline-offset: 4px;
-    }
-    #original:hover {
-      color: #242e1d;
+      color: #265247;
     }
     @media (max-width: 550px) {
       nav {
@@ -272,7 +211,7 @@
       aria-label="Clawbotomy field book. Aaron, Clawc and Hermy gathered around a laptop on a dock under a blanket tent. A pixel brain learns to remove unnecessary animations."
     ></canvas>
     <div id="targets"></div>
-    <a id="original" target="_blank" rel="noopener" hidden>Read original ↗</a>
+
     <div id="pond" inert>
       <div id="pool">
         <p>

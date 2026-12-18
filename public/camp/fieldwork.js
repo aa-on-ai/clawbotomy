@@ -57,7 +57,6 @@ const fieldwork = [
       "Next it mistook a fleck of paper grain for a missing file.",
       "Now the pages pass. Even the note explaining the bug.",
     ],
-    "the-gate-had-never-seen-a-real-page",
   ],
   [
     "Skill",
@@ -71,7 +70,6 @@ const fieldwork = [
       "One long scroll. Everything starts here.",
       "5,240 characters up front. Four reference files. The whole folder grew by 1,009 bytes.",
     ],
-    "the-skill-didnt-shrink",
   ],
   [
     "Tie",
@@ -87,7 +85,6 @@ const fieldwork = [
       "Nine arrived later. It isn’t a newer revision.",
       "Exactly. The agent returned null. That was the answer, not a missing one.",
     ],
-    "the-unresolved-row-was-correct",
   ],
   [
     "Timer",
@@ -102,7 +99,6 @@ const fieldwork = [
       "Zero. The test step was skipped.",
       "On the later run, 58 passed and two were skipped.",
     ],
-    "browser-tests-before-the-browser",
   ],
   [
     "Note",
@@ -116,7 +112,6 @@ const fieldwork = [
       "I hadn’t even written the note yet.",
       "The longer form can wait for review. Permission to collect the note still comes first.",
     ],
-    "noticing-is-not-qualification",
   ],
   [
     "Eyebrows",
@@ -131,7 +126,6 @@ const fieldwork = [
       "The heading survived.",
       "A little more room. Try the Tab key. You can still see where you are.",
     ],
-    "remove-all-eyebrows",
   ],
   [
     "Receipts",
@@ -145,7 +139,6 @@ const fieldwork = [
       "I can point back to the end of the answer. Where’s the beginning?",
       "Same two messages. Now I can find both.",
     ],
-    "two-agents-one-bug",
   ],
   [
     "Update",
@@ -159,9 +152,8 @@ const fieldwork = [
       "Dashboard healthy. A reply came back.",
       "Still the old code. A working service and a failed update, on the very same machine.",
     ],
-    "the-update-was-not-the-finish-line",
   ],
-].map(([name, date, title, intro, heading, tag, actions, results, slug]) => ({
+].map(([name, date, title, intro, heading, tag, actions, results]) => ({
   name,
   date,
   title,
@@ -170,7 +162,6 @@ const fieldwork = [
   tag,
   actions,
   results,
-  slug,
   step: 0,
 }));
 
