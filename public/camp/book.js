@@ -128,8 +128,7 @@ let lining,
   height,
   narrow,
   ready = false;
-let best = "",
-  turn = 0,
+let turn = 0,
   focus = 0,
   zoom = 0,
   mode = "start",
@@ -143,23 +142,153 @@ try {
 } catch {}
 if (earned) mode = "done";
 const say = (s) => (document.querySelector("[role=status]").textContent = s);
+const targets = document.querySelector("#targets"),
+  count = document.querySelector("#count");
+const cast = ["aaron", "clawc", "hermy"].map((name) => {
+  const img = new Image();
+  img.src = "/notebook/assets/cast-" + name + ".webp";
+  return img;
+});
+const names = ["Scissors", "Memory", "Quiet"];
+let entry = 0,
+  flip = null;
+const won = [earned, false, false];
+for (let i = 1; i < 3; i++)
+  try {
+    won[i] = localStorage.getItem("camp." + names[i]) === "earned";
+  } catch {}
+function award() {
+  won[entry] = true;
+  try {
+    localStorage.setItem("camp." + names[entry], "earned");
+  } catch {}
+  say(names[entry] + " patch earned.");
+}
 function controls() {
-  back.hidden = turn === 0;
-  view.hidden = turn === 0 || !narrow;
-  back.textContent = focus === 1 && narrow ? "← Camp" : "Close";
-  view.textContent = focus === 0 ? "Zoom in" : "Spread";
-  act.textContent =
-    turn === 0
-      ? "Open field book  →"
-      : focus === -1
-        ? "The comic  →"
-        : {
-            start: "Take the scissors",
-            party: "✂  Cut it short",
-            done:
-              (narrow ? best.replace("Snipped in ", "") : best) + "Play again",
-          }[mode];
-  canvas.dataset.state = turn === 0 ? "closed" : mode;
+  targets.replaceChildren();
+  back.hidden = view.hidden = !turn;
+  back.textContent = focus === 1 ? "← Story" : entry ? "← Prev" : "← Cover";
+  view.hidden =
+    !turn || (!entry && focus !== 1) || (entry === 2 && focus !== -1);
+  count.textContent = turn ? entry + 1 + " / 3   " + names[entry] : "3 entries";
+  act.textContent = !turn
+    ? "Open field book →"
+    : focus === -1
+      ? "Play →"
+      : entry === 2
+        ? "Cover →"
+        : "Next →";
+  canvas.dataset.state = !turn ? "closed" : entry ? names[entry] : mode;
+  if (!ready || busy || drag) return;
+  function hit(label, x, y, w, h, fn, kind = "object") {
+    const b = document.createElement("button");
+    b.className = kind;
+    b.setAttribute("aria-label", label);
+    b.title = label;
+    Object.assign(b.style, {
+      left: spine + x * scale + "px",
+      top: topY + y * scale + "px",
+      width: w * scale + "px",
+      height: h * scale + "px",
+    });
+    b.onclick = () => {
+      if (!busy && !drag) fn();
+    };
+    targets.append(b);
+    return b;
+  }
+  if (!turn) {
+    hit("Open field book", 0, 0, 790, 1040, next, "cover");
+    won.forEach((yes, i) => {
+      if (yes)
+        hit(
+          "Revisit " + names[i],
+          744,
+          516 + i * 148,
+          146,
+          146,
+          () => jump(i),
+          "badge",
+        );
+    });
+  }
+  if (turn && focus === -1 && entry)
+    hit("Play " + names[entry], -688, 257, 608, 476, () => move(1, 1), "photo");
+  canvas.setAttribute(
+    "aria-label",
+    !turn
+      ? "Indoor camp. Three illustrated entries."
+      : [
+          "The shortest celebration. Help a pixel brain cut its own animation short.",
+          "After a context reset, Clawc forgot everyone. Find the three matching pairs.",
+          "Aaron asked for two sentences. Clawc was on sentence twelve. Try the radio dial.",
+        ][entry],
+  );
+  if (turn && focus !== -1) {
+    if (!entry) {
+      const [x, y, w, h] =
+        mode === "done"
+          ? [205, 569, 310, 310]
+          : mode === "party"
+            ? [351, 287, 126, 115]
+            : [151, 321, 110, 122];
+      hit(
+        mode === "done"
+          ? "Replay celebration"
+          : mode === "party"
+            ? "Cut it short"
+            : "Take scissors",
+        x,
+        y,
+        w,
+        h,
+        play,
+      );
+    } else if (entry === 1) {
+      if (matches.size === 6) hit("Shuffle cards", 245, 782, 278, 109, shuffle);
+      else
+        deck.forEach((v, i) => {
+          if (!matches.has(i) && !picks.includes(i))
+            hit("Turn card " + (i + 1), ...cardRect(i), () => pick(i), "card");
+        });
+    } else
+      hit(
+        quiet ? "Turn radio back on" : "Switch off Clawc’s radio",
+        477,
+        497,
+        151,
+        151,
+        toggleRadio,
+      );
+  }
+  if (turn && focus === -1 && !entry)
+    hit("Play scissors", -375, 536, 152, 120, () => move(1, 1));
+  if (focus !== -1)
+    names.forEach((name, i) =>
+      hit(
+        "Entry " + (i + 1) + ": " + name,
+        turn ? 769 : 795,
+        141 + i * 120,
+        105,
+        112,
+        () => jump(i),
+        "flag",
+      ),
+    );
+  function corner(dir, x) {
+    const b = hit(
+      dir > 0 ? "Turn forward" : "Turn back",
+      x,
+      888,
+      135,
+      136,
+      () => navigate(dir),
+      "corner",
+    );
+    b.onpointerdown = (e) => begin(e, dir);
+  }
+  if (turn && focus !== 1) corner(-1, -768);
+  if (focus !== -1) corner(1, 633);
 }
 function resize() {
   const rect = canvas.getBoundingClientRect();
@@ -170,9 +299,13 @@ function resize() {
   canvas.width = Math.round(width * r);
   canvas.height = Math.round(height * r);
   if (!narrow) focus = zoom = 0;
+  else if (turn === 1 && !busy && !focus) {
+    focus = -1;
+    zoom = 1;
+  }
   if (ready) {
-    controls();
     draw();
+    controls();
   }
 }
 // Each flexible sheet follows a curved strip. Its outer edge lags the hinge.
@@ -259,7 +392,30 @@ function reward() {
   ctx.shadowColor = "#33251588";
   ctx.shadowBlur = 9 * scale;
   ctx.shadowOffsetY = 6 * scale;
-  ctx.drawImage(patch, 725, 672, 163, 163);
+  won.forEach((yes, i) => {
+    if (!yes) return;
+    const y = 589 + i * 148;
+    if (!i) {
+      ctx.drawImage(patch, 744, y - 73, 146, 146);
+      return;
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(817, y, 65, 0, Math.PI * 2);
+    ctx.fillStyle = "#214a40";
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.lineWidth = 13;
+    ctx.setLineDash([3, 2]);
+    ctx.strokeStyle = i === 1 ? "#ffc353" : "#8ccfbc";
+    ctx.stroke();
+    if (i === 1) portrait(ctx, 2, 817, y, 50);
+    else {
+      ctx.clip();
+      ctx.drawImage(art, 301, 829, 119, 119, 761, y - 56, 112, 112);
+    }
+    ctx.restore();
+  });
   ctx.restore();
 }
 function draw() {
@@ -273,20 +429,19 @@ function draw() {
   topY = height / 2 - 526 * scale;
   ctx.translate(spine, topY);
   ctx.scale(scale, scale);
-  if (earned) reward();
   stack(1, 1);
-  // Small woven index flags sit between cover and fore-edge.
-  for (const [y, color] of [
-    [155, "#bd5324"],
-    [272, "#ce9938"],
-    [386, "#577e75"],
-  ]) {
-    box(ctx, 748, y, 80, 75, 8, color);
-    tint(ctx, 760, y, 68, 75, ["#0005", "transparent", "#fff1"]);
-    for (let j = 0; j < 8; j++)
-      box(ctx, 815, y + 6 + j * 8, 2, 4, 1, "#ffebcb");
+  for (let i = 0; i < 3; i++) {
+    const y = 141 + i * 120;
+    box(ctx, 745, y, 132, 110, 15, ["#ad4220", "#ad7023", "#28645d"][i]);
+    ctx.fillStyle = "#fff3cd";
+    ctx.textAlign = "center";
+    ctx.font = "700 49px Caveat";
+    ctx.fillText(won[i] ? "✓" : String(i + 1), 830, y + 70);
+    for (let j = 0; j < 10; j++)
+      box(ctx, 862, y + 8 + j * 10, 2, 5, 1, "#ffebcb");
   }
-  ctx.drawImage(right, 0, 0);
+
+  ctx.drawImage(flip && flip.dir > 0 ? flip.to.right : right, 0, 0);
   // Paint the resting leaves first. On each side of the hinge the nearest
   // vertical leaf is on top. The cover must occlude every leaf until upright.
   const board = ease(clamp(turn / 0.7));
@@ -325,6 +480,52 @@ function draw() {
   for (const page of sheets) if (page.p > 0.5) sheet(page);
   for (const page of sheets.reverse()) if (page.p <= 0.5) sheet(page);
   if (board <= 0.5) coverAtAngle();
+  if (flip) {
+    const { dir, to, p } = flip;
+    if (dir < 0) ctx.drawImage(to.left, -W, 0);
+    if (p > 0 && p < 1)
+      leaf(
+        dir > 0 ? p : 1 - p,
+        dir > 0 ? right : to.right,
+        dir > 0 ? to.left : left,
+      );
+    else if (p === 1) {
+      ctx.drawImage(to.left, -W, 0);
+      ctx.drawImage(to.right, 0, 0);
+    } else {
+      ctx.drawImage(left, -W, 0);
+      ctx.drawImage(right, 0, 0);
+    }
+  }
+  if (turn < 0.3) {
+    ctx.save();
+    ctx.globalAlpha = 1 - turn / 0.3;
+    reward();
+    ctx.restore();
+  }
+  if (!busy && !flip && !drag) {
+    for (const d of turn ? [-1, 1] : [1]) {
+      ctx.save();
+      ctx.scale(d, 1);
+      ctx.translate(768, 1024);
+      ctx.shadowColor = "#3c270b70";
+      ctx.shadowBlur = 9;
+      ctx.beginPath();
+      ctx.moveTo(-99, 0);
+      ctx.lineTo(-99, -99);
+      ctx.lineTo(0, -99);
+      ctx.fillStyle = "#f5cf90";
+      ctx.fill();
+      ctx.strokeStyle = "#713512";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(-79, -82);
+      ctx.lineTo(-59, -64);
+      ctx.lineTo(-79, -46);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
   if (turn > 0) {
     ctx.save();
     ctx.globalAlpha = clamp((turn - 0.34) / 0.22);
@@ -337,9 +538,9 @@ function draw() {
     ]);
     ctx.restore();
   }
-  if (mode === "party" && turn === 1) celebrate();
+  if (!entry && !flip && mode === "party" && turn === 1) celebrate();
 }
-function pages() {
+function scissors() {
   const g = surface();
   g.drawImage(art, W, 0, W, H, 0, 0, W, H);
   if (mode !== "done") {
@@ -368,7 +569,9 @@ function pages() {
     g.textAlign = "center";
     g.font = "600 40px Caveat";
     g.fillText(
-      mode === "party" ? "How long does this go on?" : "One skill, one patch.",
+      mode === "party"
+        ? "Click the raised scissors!"
+        : "Pick up the scissors ↑",
       370,
       547,
     );
@@ -387,7 +590,7 @@ function pages() {
       958,
     );
   }
-  right = g.canvas;
+  return g.canvas;
 }
 function celebrate() {
   const time = reduced.matches ? 0.7 : (performance.now() - started) / 1000;
@@ -417,13 +620,8 @@ function partyLoop() {
 function play() {
   if (busy || drag) return;
   if (mode === "party") {
-    best = reduced.matches
-      ? ""
-      : "Snipped in " +
-        ((performance.now() - started) / 1000).toFixed(2) +
-        "s. ";
     mode = "done";
-    earned = true;
+    earned = won[0] = true;
     try {
       localStorage.setItem("camp.scissors", "earned");
     } catch {}
@@ -444,6 +642,7 @@ function move(to, side = 0) {
   if (busy || drag) return;
   cancelAnimationFrame(frame);
   busy = true;
+  targets.replaceChildren();
   const from = turn,
     old = focus,
     oldZoom = zoom,
@@ -481,6 +680,10 @@ function move(to, side = 0) {
       focus = side;
       zoom = Math.abs(side);
       if (!narrow) focus = zoom = 0;
+      else if (turn === 1 && !busy && !focus) {
+        focus = -1;
+        zoom = 1;
+      }
       if (!turn && mode === "party") {
         mode = earned ? "done" : "start";
         pages();
@@ -491,89 +694,387 @@ function move(to, side = 0) {
   }
   frame = requestAnimationFrame(tick);
 }
-function next() {
-  if (!ready || busy || drag) return;
-  if (!turn) move(1, narrow ? -1 : 0);
-  else if (focus === -1) move(1, 1);
-  else play();
+let dock,
+  deck = [1, 2, 0, 2, 0, 1],
+  picks = [],
+  matches = new Set(),
+  quiet = false;
+const cardRect = (i) => [
+  64 + (i % 3) * 218,
+  248 + Math.floor(i / 3) * 254,
+  201,
+  230,
+];
+function refresh(label) {
+  pages();
+  controls();
+  draw();
+  if (label) say(label);
 }
-act.onclick = next;
-back.onclick = () => (focus === 1 ? move(1, -1) : move(0));
-view.onclick = () => move(1, focus === 0 ? 1 : 0);
-canvas.onpointerdown = (e) => {
-  if (busy || !ready || !e.isPrimary || drag) return;
-  const x = (e.clientX - spine) / scale,
-    y = (e.clientY - topY) / scale;
-  if (y < -20 || y > 1070 || x < (turn ? -800 : -30) || x > 895) return;
-  canvas.setPointerCapture(e.pointerId);
-  drag = {
-    startY: e.clientY,
-    start: e.clientX,
-    x,
-    y,
-    from: turn,
-    span: W * scale,
+function shuffle() {
+  for (let i = 5; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  matches.clear();
+  picks = [];
+  refresh("Cards shuffled");
+}
+function pick(i) {
+  if (picks.length === 2) picks = [];
+  picks.push(i);
+  if (picks.length === 2 && deck[picks[0]] === deck[i]) {
+    picks.forEach((n) => matches.add(n));
+    picks = [];
+    if (matches.size === 6) award();
+  }
+  refresh(
+    matches.size === 6
+      ? "All three pairs found. Memory patch earned."
+      : ["Aaron", "Clawc", "Hermy"][deck[i]] +
+          (picks.length === 2 ? ". Try another pair." : ""),
+  );
+}
+function toggleRadio() {
+  quiet = !quiet;
+  if (quiet) award();
+  refresh(
+    quiet
+      ? "Silence. The fish are back. Quiet patch earned."
+      : "Clawc is broadcasting again.",
+  );
+}
+function ink(g, text, x, y, size, color = "#412e20", max = 660, brush = false) {
+  g.font = brush ? size + "px Knewave" : "700 " + size + "px Caveat";
+  g.textAlign = "center";
+  g.fillStyle = color;
+  g.fillText(text, x, y, max);
+}
+function page(title, tag) {
+  const g = surface();
+  g.drawImage(paper, 0, 0);
+  ink(g, tag, 384, 77, 39, "#a34323");
+  ink(g, title, 384, 172, 78, "#382918", 674, true);
+  g.strokeStyle = "#cf5924";
+  g.lineWidth = 5;
+  g.beginPath();
+  g.moveTo(146, 202);
+  g.quadraticCurveTo(378, 183, 610, 199);
+  g.stroke();
+  return g;
+}
+function portrait(g, i, x, y, r) {
+  g.save();
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.clip();
+  g.fillStyle = ["#e6b356", "#e59562", "#99b8a7"][i];
+  g.fill();
+  g.drawImage(cast[i], x - r, y - r, r * 2, r * 2);
+  g.restore();
+}
+function story(i) {
+  const memory = i === 1;
+  const g = page(memory ? "Who’s here?" : "Dead air", "Field note 0" + (i + 1));
+  g.save();
+  g.translate(385, 490);
+  g.rotate(memory ? -0.055 : 0.04);
+  g.shadowColor = "#52290560";
+  g.shadowBlur = 13;
+  g.shadowOffsetY = 9;
+  box(g, -309, -227, 618, 474, 4, "#fff5dd");
+  g.shadowColor = "transparent";
+  g.drawImage(art, 22, 302, 700, 495, -289, -208, 578, 407);
+  if (memory) {
+    for (const [x, y, id] of [
+      [-153, -50, 2],
+      [-15, -47, 1],
+      [110, -81, 0],
+    ]) {
+      if (matches.has(deck.indexOf(id))) continue;
+      box(g, x - 57, y - 57, 114, 114, 24, "#eed9ac");
+      ink(g, "?", x, y + 29, 81, "#843d23", 90, true);
+    }
+  } else if (!quiet) {
+    box(g, -260, -185, 520, 116, 40, "#fff5dd");
+    ink(g, "One more thing…", 0, -110, 60);
+  }
+  ink(
+    g,
+    memory
+      ? "The morning after a context reset"
+      : "Camp radio, still on the air",
+    0,
+    232,
+    38,
+  );
+  g.globalAlpha = 0.8;
+  box(g, -101, -250, 202, 60, 2, "#d5ac61");
+  g.restore();
+  ink(
+    g,
+    memory ? "I recognized the tent." : "Aaron asked for two sentences.",
+    384,
+    810,
+    48,
+  );
+  ink(
+    g,
+    memory ? "Everybody else was new." : "I was on sentence twelve.",
+    384,
+    866,
+    48,
+  );
+  return g.canvas;
+}
+function memoryPage() {
+  const g = page("Lost & found", "Turn over two at a time");
+  deck.forEach((v, i) => {
+    const [x, y, w, h] = cardRect(i);
+    g.save();
+    g.translate(x + w / 2, y + h / 2);
+    g.rotate(((i % 3) - 1) * 0.035);
+    g.shadowColor = "#57361266";
+    g.shadowOffsetY = 7;
+    g.shadowBlur = 6;
+    box(g, -w / 2, -h / 2, w, h, 15, "#ffefd0");
+    g.shadowColor = "transparent";
+    if (matches.has(i) || picks.includes(i)) {
+      portrait(g, v, 0, -20, 76);
+      ink(
+        g,
+        ["Aaron", "Clawc", "Hermy"][v],
+        0,
+        92,
+        39,
+        matches.has(i) ? "#227352" : "#593424",
+      );
+    } else {
+      box(g, -93, -107, 186, 214, 11, "#285549");
+      g.strokeStyle = "#f5cc84";
+      g.setLineDash([7, 6]);
+      g.lineWidth = 3;
+      g.strokeRect(-81, -94, 162, 188);
+      ink(g, "?", 0, 37, 99, "#ffda90", 140, true);
+    }
+    g.restore();
+  });
+  if (matches.size === 6) {
+    box(g, 245, 782, 278, 109, 36, "#295445");
+    ink(g, "Shuffle again", 384, 851, 45, "#fff1c2");
+    ink(g, "Oh, right. I’m the lobster.", 384, 951, 44);
+  } else {
+    ink(
+      g,
+      picks.length === 2
+        ? "Nope. Pick another card."
+        : matches.size / 2 + " of 3 pairs found",
+      384,
+      851,
+      48,
+    );
+    ink(g, "Help me put the crew back together.", 384, 942, 39, "#74432a", 510);
+  }
+  return g.canvas;
+}
+function radioPage() {
+  const g = page(
+    quiet ? "Finally." : "Clawc FM",
+    quiet ? "Off the air" : "Turn the radio off",
+  );
+  box(g, 82, 335, 606, 410, 51, "#472d22");
+  box(g, 84, 319, 600, 404, 51, "#bd4927");
+  box(g, 103, 337, 562, 361, 37, "#e9773b");
+  box(g, 126, 367, 516, 92, 15, "#452e21");
+  box(g, 134, 374, 500, 74, 10, quiet ? "#898974" : "#ffe5a3");
+  for (let j = 0; j < 46; j++)
+    box(g, 146 + j * 10.5, 382, 3, j % 5 ? 10 : 21, 0, "#624527");
+  ink(g, quiet ? "off" : "98.5      101.2      106.7", 384, 436, 36);
+  box(g, 132, 483, 316, 190, 24, "#633d2b");
+  for (let y = 0; y < 10; y++)
+    for (let x = 0; x < 17; x++)
+      box(g, 143 + x * 17 + (y % 2) * 6, 496 + y * 17, 9, 9, 5, "#301f1b");
+  for (const [r, c] of [
+    [79, "#572d1a"],
+    [68, "#fbd792"],
+    [54, "#ffe6af"],
+  ]) {
+    g.beginPath();
+    g.arc(552, 572, r, 0, 7);
+    g.fillStyle = c;
+    g.fill();
+  }
+  g.save();
+  g.translate(552, 572);
+  g.rotate(quiet ? -2.3 : 0.83);
+  box(g, -6, -63, 12, 51, 5, "#582d1a");
+  g.restore();
+  if (quiet) {
+    g.save();
+    g.beginPath();
+    g.roundRect(120, 746, 528, 161, 21);
+    g.clip();
+    g.drawImage(art, 184, 793, 380, 116, 120, 746, 528, 161);
+    g.restore();
+    ink(g, "The fish came back.", 384, 962, 47);
+  } else {
+    portrait(g, 1, 384, 281, 71);
+    ink(g, "BLAH", 217, 293, 45, "#af4622", 139, true);
+    ink(g, "BLAH", 551, 293, 45, "#af4622", 139, true);
+    ink(g, "“And in conclusion, I’d just like", 384, 834, 47);
+    ink(g, "to add that I think we should…”", 384, 895, 47);
+  }
+  return g.canvas;
+}
+function spread(i) {
+  return i
+    ? { left: story(i), right: i === 1 ? memoryPage() : radioPage() }
+    : { left: dock, right: scissors() };
+}
+function pages() {
+  ({ left, right } = spread(entry));
+}
+function prepare(dest) {
+  cancelAnimationFrame(frame);
+  if (mode === "party") {
+    mode = earned ? "done" : "start";
+    pages();
+  }
+  flip = {
+    dir: Math.sign(dest - entry),
+    to: spread(dest),
+    dest,
+    p: 0,
     old: focus,
   };
-};
-canvas.onpointermove = (e) => {
-  if (!drag || !e.isPrimary) return;
-  const delta = drag.start - e.clientX;
-  if (Math.abs(delta) < 7 && !drag.moved) return;
-  drag.moved = true;
-  if (narrow && drag.old === -1 && delta <= 0) focus = -1;
-  if (narrow && drag.old !== 0 && drag.from && (drag.old === 1 || delta > 0)) {
-    turn = 1;
-    focus = Math.max(-1, Math.min(1, drag.old + (2 * delta) / drag.span));
+}
+function settle(commit) {
+  busy = true;
+  targets.replaceChildren();
+  const start = performance.now(),
+    initial = flip.p,
+    end = Number(commit),
+    side = narrow ? (flip.dir > 0 ? -1 : 1) : 0;
+  function tick(now) {
+    const f = reduced.matches
+      ? 1
+      : clamp((now - start) / Math.max(100, 520 * Math.abs(end - initial)));
+    flip.p = initial + (end - initial) * ease(f);
+    focus = flip.old + (side - flip.old) * flip.p;
+    if (f < 1) {
+      draw();
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    if (commit) {
+      entry = flip.dest;
+      ({ left, right } = flip.to);
+    }
+    flip = null;
+    busy = false;
+    focus = narrow ? focus || -1 : 0;
+    zoom = Math.abs(focus);
+    controls();
     draw();
+    say("Entry " + (entry + 1) + ": " + names[entry]);
+  }
+  frame = requestAnimationFrame(tick);
+}
+function jump(i) {
+  if (!turn) {
+    entry = i;
+    pages();
+    move(1, narrow ? -1 : 0);
+  } else if (i === entry) {
+    if (narrow) move(1, -1);
+  } else {
+    prepare(i);
+    settle(true);
+  }
+}
+function navigate(d) {
+  if (!ready || busy || drag) return;
+  if (!turn) {
+    if (d > 0) jump(0);
     return;
   }
-  if (!drag.from && narrow) {
-    focus = -1;
-    zoom = 1;
-  }
-  turn = clamp(drag.from + delta / drag.span);
-  draw();
-};
-function finish(e, cancel) {
-  if (!drag || !e.isPrimary) return;
-  const d = drag;
-  drag = null;
-  const delta = d.start - e.clientX;
-  if (cancel || (!d.moved && Math.abs(e.clientY - d.startY) > 12))
-    return move(d.from, d.old);
-  if (d.moved) {
-    if (narrow && d.old !== 0 && d.from) {
-      if (Math.abs(delta) < 30) move(1, d.old);
-      else if (delta > 0) move(1, 1);
-      else if (d.old === 1) move(1, -1);
-      else move(0);
-    } else {
-      const target =
-        Math.abs(delta) > d.span * 0.22 ? Number(delta > 0) : d.from;
-      move(target, target && narrow ? (d.from ? 0 : -1) : 0);
-    }
-  } else if (!turn)
-    move(
-      1,
-      narrow ? (earned && d.x > 710 && d.y > 645 && d.y < 865 ? 1 : -1) : 0,
-    );
-  else if (focus === -1) next();
-  else if (d.x < 0) move(0);
-  else next();
+  if (focus === -d) return move(1, d);
+  const dest = entry + d;
+  if (dest < 0 || dest > 2) move(0);
+  else jump(dest);
 }
-canvas.onpointerup = (e) => finish(e, false);
-canvas.onpointercancel = canvas.onlostpointercapture = (e) => finish(e, true);
+function next() {
+  navigate(1);
+}
+act.onclick = next;
+back.onclick = () => navigate(-1);
+view.onclick = () => move(0);
+function begin(e, dir) {
+  if (busy || drag || !e.isPrimary || e.button !== 0) return;
+  e.preventDefault();
+  if (!turn && entry) {
+    entry = 0;
+    pages();
+  }
+  const b = e.currentTarget;
+  b.setPointerCapture(e.pointerId);
+  drag = { dir, x: e.clientX, span: W * scale, from: turn, old: focus };
+  b.onpointermove = (ev) => {
+    if (!drag || !ev.isPrimary) return;
+    const d = drag,
+      delta = (d.x - ev.clientX) * dir;
+    if (!d.moved && delta < 6) return;
+    d.moved = true;
+    const p = (d.p = clamp(delta / d.span));
+    if (!d.from) {
+      if (narrow) {
+        focus = -1;
+        zoom = 1;
+      }
+      turn = p;
+    } else if (entry + dir < 0 || entry + dir > 2) turn = 1 - p;
+    else {
+      if (!flip) prepare(entry + dir);
+      flip.p = p;
+      if (narrow) focus = d.old * (1 - 2 * p);
+    }
+    draw();
+  };
+  function finish(cancel) {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    b.onpointermove =
+      b.onpointerup =
+      b.onlostpointercapture =
+      b.onpointercancel =
+        null;
+    if (!d.moved) {
+      if (!cancel) navigate(dir);
+      return;
+    }
+    const commit = !cancel && d.p > 0.2;
+    if (flip) settle(commit);
+    else
+      move(
+        commit ? 1 - d.from : d.from,
+        commit ? (d.from ? 0 : narrow ? -1 : 0) : d.old,
+      );
+  }
+  b.onpointerup = () => finish(false);
+  b.onpointercancel = b.onlostpointercapture = () => finish(true);
+}
 window.addEventListener("keydown", (e) => {
   if (!ready || busy || drag) return;
   if (e.key === "ArrowRight") next();
-  if (e.key === "ArrowLeft" && turn) back.click();
+  if (e.key === "ArrowLeft") navigate(-1);
   if (e.key === "Escape" && turn) move(0);
 });
 window.addEventListener("resize", resize);
 art.src = "/camp/spread.png";
 Promise.all([
   art.decode(),
+  ...cast.map((img) => img.decode()),
   document.fonts.load("106px Knewave"),
   document.fonts.load("600 47px Caveat"),
   document.fonts.load("550 16px Allo"),
@@ -625,7 +1126,7 @@ Promise.all([
     }
     const g = surface();
     g.drawImage(art, 0, 0);
-    left = g.canvas;
+    dock = g.canvas;
     pages();
     ready = true;
     act.disabled = false;

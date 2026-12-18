@@ -41,11 +41,84 @@
       width: 100%;
       height: 100%;
       touch-action: pinch-zoom;
-      cursor: grab;
+      cursor: default;
       -webkit-tap-highlight-color: transparent;
     }
-    canvas:active {
+    #stage {
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+    }
+    #targets button {
+      position: absolute;
+      padding: 0;
+      border-radius: 14px;
+      touch-action: manipulation;
+    }
+    #targets .badge,
+    #targets .object {
+      border-radius: 50%;
+    }
+    #targets .object {
+      outline: 2px dashed #fffbdd;
+      box-shadow:
+        0 0 0 3px #85411eb0,
+        0 0 15px #fcb34080;
+    }
+    #targets button:hover,
+    #targets button:focus-visible {
+      outline: 3px solid #ffce52;
+      background: #fff4ad33;
+      box-shadow: 0 0 18px #efac45;
+      transform: scale(1.04);
+    }
+    #targets .corner {
+      cursor: grab;
+      touch-action: none;
+      border-radius: 0;
+    }
+    #targets .corner:active {
       cursor: grabbing;
+    }
+    #targets .cover {
+      border-radius: 2%;
+    }
+    #targets .cover:hover {
+      background: #fff4ad09;
+      box-shadow: none;
+      outline: none;
+      transform: none;
+    }
+    #targets .cover:hover:after {
+      content: "";
+      display: block;
+      margin: auto;
+      width: 63%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      box-shadow: 0 0 30px #ffc46f99;
+    }
+    #count {
+      font: 700 22px Caveat;
+      color: #65462b;
+    }
+    nav {
+      flex-wrap: wrap;
+    }
+    #targets button {
+      min-height: 0;
+    }
+    #back,
+    #act {
+      min-width: 60px;
+    }
+    @media (max-width: 550px) {
+      #count {
+        font-size: 18px;
+      }
+      nav button {
+        font-size: 14px;
+      }
     }
     nav {
       display: flex;
@@ -85,7 +158,7 @@
         padding-inline: 5px;
       }
       nav {
-        gap: 2px;
+        gap: 7px;
         font-size: 15px;
       }
       #act {
@@ -93,13 +166,16 @@
       }
     }
   </style>
-  <canvas
-    aria-label="Clawbotomy field book. Aaron, Clawc and Hermy gathered around a laptop on a dock under a blanket tent. A pixel brain learns to remove unnecessary animations."
-  ></canvas>
+  <div id="stage">
+    <canvas
+      aria-label="Clawbotomy field book. Aaron, Clawc and Hermy gathered around a laptop on a dock under a blanket tent. A pixel brain learns to remove unnecessary animations."
+    ></canvas>
+    <div id="targets"></div>
+  </div>
   <nav aria-label="Field book">
-    <button id="back" hidden>Close</button
+    <button id="back" hidden>Close</button><span id="count"></span
     ><button id="act" disabled>Binding the book…</button
-    ><button id="view" hidden>Spread</button>
+    ><button id="view" hidden>Close</button>
   </nav>
   <div role="status" style="position: absolute; clip-path: inset(100%)"></div>
   <script src="/camp/book.js"></script>
