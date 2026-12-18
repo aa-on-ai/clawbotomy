@@ -153,7 +153,62 @@ const cast = ["aaron", "clawc", "hermy"].map((name) => {
   img.src = "/notebook/assets/cast-" + name + ".webp";
   return img;
 });
-const names = ["Scissors", "Memory", "Quiet"];
+const names = ["Scissors", "Memory", "Quiet", ...fieldwork.map((n) => n.name)];
+const last = names.length - 1;
+const pond = document.querySelector("#pond");
+const index = document.querySelector("#index");
+const titles = [
+  "The shortest celebration",
+  "Who’s here?",
+  "Clawc FM",
+  ...fieldwork.map((n) => n.title),
+];
+index.querySelector("button").onclick = () => index.close();
+const entries = titles.map((title, i) => {
+  const row = document.createElement("section"),
+    button = document.createElement("button"),
+    n = document.createElement("small");
+  n.textContent = String(i + 1).padStart(2, "0");
+  button.append(n, title);
+  button.onclick = () => {
+    index.close();
+    jump(i);
+  };
+  row.append(button);
+  const note = fieldwork[i - 3];
+  if (note) {
+    const link = document.createElement("a");
+    link.href = note.slug
+      ? "/notes/" + note.slug
+      : "/journal.html#:~:text=" +
+        encodeURIComponent(note.title.replace(/\.$/, ""));
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "Original ↗";
+    link.setAttribute("aria-label", "Original: " + title);
+    row.append(link);
+  }
+  index.append(row);
+  return button;
+});
+count.onclick = () => {
+  if (!ready || busy || drag) return;
+  entries.forEach((el, i) =>
+    el.toggleAttribute("aria-current", turn && entry === i),
+  );
+  index.showModal();
+  if (turn) entries[entry].scrollIntoView({ block: "center" });
+  else index.scrollTop = 0;
+};
+function hidePond() {
+  pond.inert = true;
+  pond.style.left = "-4000px";
+}
+function clearTargets() {
+  targets.replaceChildren();
+  hidePond();
+}
+
 let entry = 0,
   flip = null;
 const won = [earned, false, false];
@@ -169,17 +224,20 @@ function award() {
   say(names[entry] + " patch earned.");
 }
 function controls() {
-  targets.replaceChildren();
+  clearTargets();
   back.hidden = view.hidden = !turn;
   back.textContent = focus === 1 ? "← Story" : entry ? "← Prev" : "← Cover";
   view.hidden =
-    !turn || (!entry && focus !== 1) || (entry === 2 && focus !== -1);
-  count.textContent = turn ? entry + 1 + " / 3   " + names[entry] : "3 entries";
+    !turn || (!entry && focus !== 1) || (entry === last && focus !== -1);
+  count.disabled = !ready;
+  count.textContent = turn
+    ? "☰  " + (entry + 1) + " / " + names.length
+    : "☰  Contents (" + names.length + ")";
   act.textContent = !turn
     ? "Open field book →"
     : focus === -1
       ? "Play →"
-      : entry === 2
+      : entry === last
         ? "Cover →"
         : "Next →";
   canvas.dataset.state = !turn ? "closed" : entry ? names[entry] : mode;
@@ -225,20 +283,56 @@ function controls() {
         );
     });
   }
-  if (turn && focus === -1 && entry)
+  if (turn && focus === -1 && entry && entry < 3)
     hit("Play " + names[entry], -688, 257, 608, 476, () => move(1, 1), "photo");
+  if (turn && focus === -1 && entry >= 3)
+    hit("Play " + names[entry], -686, 258, 606, 362, () => move(1, 1), "photo");
   canvas.setAttribute(
     "aria-label",
     !turn
-      ? "Indoor camp. Three illustrated entries."
+      ? "Indoor camp. " + names.length + " illustrated entries."
       : [
           "The shortest celebration. Help a pixel brain cut its own animation short.",
           "After a context reset, Clawc forgot everyone. Find the three matching pairs.",
           "Aaron asked for two sentences. Clawc was on sentence twelve. Try the radio dial.",
-        ][entry],
+        ][entry] || titles[entry] + ". " + fieldwork[entry - 3].intro,
   );
   if (turn && focus !== -1) {
-    if (!entry) {
+    if (entry === 3) {
+      pond.style.left = spine + 77 * scale + "px";
+      pond.style.top = topY + 246 * scale + "px";
+      pond.style.transform = "scale(" + scale + ")";
+      pond.inert = false;
+    } else if (entry > 3) {
+      const note = fieldwork[entry - 3];
+      const buttons = archiveButtons(note);
+      for (const { label, rect, next } of buttons) {
+        hit(
+          label,
+          ...rect,
+          () => {
+            note.step = next;
+            refresh(note.results[next]);
+            targets
+              .querySelector(".experiment")
+              ?.focus({ preventScroll: true });
+          },
+          "experiment",
+        );
+      }
+      specimens(note).forEach((rect, i) => {
+        const action =
+          targets.querySelectorAll(".experiment")[note.name === "Tie" ? i : 0];
+        const target = hit(
+          action.getAttribute("aria-label"),
+          ...rect,
+          () => action.click(),
+          "specimen",
+        );
+        target.tabIndex = -1;
+        target.setAttribute("aria-hidden", "true");
+      });
+    } else if (!entry) {
       const [x, y, w, h] =
         mode === "done"
           ? [205, 569, 310, 310]
@@ -277,17 +371,19 @@ function controls() {
   if (turn && focus === -1 && !entry)
     hit("Play scissors", -375, 536, 152, 120, () => move(1, 1));
   if (focus !== -1)
-    names.forEach((name, i) =>
-      hit(
-        "Entry " + (i + 1) + ": " + name,
-        turn ? 769 : 795,
-        141 + i * 120,
-        105,
-        112,
-        () => jump(i),
-        "flag",
-      ),
-    );
+    names
+      .slice(0, 4)
+      .forEach((name, i) =>
+        hit(
+          "Entry " + (i + 1) + ": " + name,
+          turn ? 769 : 795,
+          24 + i * 120,
+          105,
+          112,
+          () => jump(i),
+          "flag",
+        ),
+      );
   function corner(dir, x) {
     const b = hit(
       dir > 0 ? "Turn forward" : "Turn back",
@@ -443,13 +539,22 @@ function draw() {
   ctx.translate(spine, topY);
   ctx.scale(scale, scale);
   stack(1, 1);
-  for (let i = 0; i < 3; i++) {
-    const y = 141 + i * 120;
-    box(ctx, 745, y, 132, 110, 15, ["#ad4220", "#ad7023", "#28645d"][i]);
+  for (let i = 0; i < 4; i++) {
+    const y = 24 + i * 120;
+    box(
+      ctx,
+      745,
+      y,
+      132,
+      110,
+      15,
+      ["#ad4220", "#ad7023", "#28645d", "#31566e"][i],
+    );
     ctx.fillStyle = "#fff3cd";
     ctx.textAlign = "center";
     ctx.font = "700 49px Caveat";
-    ctx.fillText(won[i] ? "✓" : String(i + 1), 830, y + 70);
+    if (i === 3) ctx.drawImage(art, 312, 846, 107, 76, 797, y + 29, 67, 48);
+    else ctx.fillText(won[i] ? "✓" : String(i + 1), 830, y + 70);
     for (let j = 0; j < 10; j++)
       box(ctx, 862, y + 8 + j * 10, 2, 5, 1, "#ffebcb");
   }
@@ -655,7 +760,7 @@ function move(to, side = 0) {
   if (busy || drag) return;
   cancelAnimationFrame(frame);
   busy = true;
-  targets.replaceChildren();
+  clearTargets();
   const from = turn,
     old = focus,
     oldZoom = zoom,
@@ -940,6 +1045,7 @@ function radioPage() {
   return g.canvas;
 }
 function spread(i) {
+  if (i >= 3) return archiveSpread(fieldwork[i - 3]);
   return i
     ? { left: story(i), right: i === 1 ? memoryPage() : radioPage() }
     : { left: dock, right: scissors() };
@@ -963,7 +1069,7 @@ function prepare(dest) {
 }
 function settle(commit) {
   busy = true;
-  targets.replaceChildren();
+  clearTargets();
   const start = performance.now(),
     initial = flip.p,
     end = Number(commit),
@@ -1013,7 +1119,7 @@ function navigate(d) {
   }
   if (focus === -d) return move(1, d);
   const dest = entry + d;
-  if (dest < 0 || dest > 2) move(0);
+  if (dest < 0 || dest > last) move(0);
   else jump(dest);
 }
 function next() {
@@ -1038,6 +1144,7 @@ function begin(e, dir) {
       delta = (d.x - ev.clientX) * dir;
     if (!d.moved && delta < 6) return;
     d.moved = true;
+    hidePond();
     const p = (d.p = clamp(delta / d.span));
     if (!d.from) {
       if (narrow) {
@@ -1045,7 +1152,7 @@ function begin(e, dir) {
         zoom = 1;
       }
       turn = p;
-    } else if (entry + dir < 0 || entry + dir > 2) turn = 1 - p;
+    } else if (entry + dir < 0 || entry + dir > last) turn = 1 - p;
     else {
       if (!flip) prepare(entry + dir);
       flip.p = p;
@@ -1078,6 +1185,7 @@ function begin(e, dir) {
   b.onpointercancel = b.onlostpointercapture = () => finish(true);
 }
 window.addEventListener("keydown", (e) => {
+  if (index.open) return;
   if (!ready || busy || drag) return;
   if (e.key === "ArrowRight") next();
   if (e.key === "ArrowLeft") navigate(-1);

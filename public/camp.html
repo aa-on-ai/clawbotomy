@@ -159,18 +159,185 @@
         padding-inline: 12px;
       }
     }
+    #targets .experiment:hover,
+    #targets .specimen:hover,
+    #targets .experiment:focus-visible {
+      transform: none;
+      border-radius: 8px;
+    }
+    #targets .specimen:hover {
+      outline: 2px solid #fff1b0;
+      background: #fff0a21f;
+      box-shadow: 0 0 10px #b8823a80;
+    }
+    #count {
+      padding: 5px 10px;
+      border: 1px solid #79563166;
+    }
+    #count:hover {
+      background: #ffefd4;
+    }
+    #pond {
+      position: absolute;
+      left: -4000px;
+      transform-origin: 0 0;
+      width: 614px;
+      font: 500 37px/1.34 Allo;
+      color: #423323;
+    }
+    #pool {
+      position: relative;
+    }
+    #pool p {
+      margin: 0;
+    }
+    #pool.ready p {
+      position: absolute;
+      inset: 0;
+      color: transparent;
+      overflow: hidden;
+    }
+    #lines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      white-space: pre;
+    }
+    #lines span {
+      position: absolute;
+    }
+    #swim {
+      position: absolute;
+      right: 0;
+      top: 0;
+      padding: 0;
+    }
+    #swim canvas {
+      cursor: pointer;
+    }
+    #cue {
+      color: #9a361d;
+      font: 700 39px Caveat;
+      padding: 4px 0;
+      min-height: 108px;
+      width: 100%;
+      text-align: center;
+    }
+    #cue:hover {
+      background: #fff6db88;
+    }
+    #index {
+      width: min(92vw, 550px);
+      max-height: 88svh;
+      border: 0;
+      border-radius: 10px;
+      background: #f7e6c8;
+      color: #372b21;
+      box-shadow: 0 20px 70px #2f210688;
+      padding: 0 20px 17px;
+    }
+    #index::backdrop {
+      background: #21190977;
+    }
+    #index header {
+      position: sticky;
+      top: 0;
+      background: #f7e6c8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font: 32px Knewave;
+      padding: 13px 0;
+    }
+    #index header button {
+      font: 18px Allo;
+    }
+    #index section {
+      display: flex;
+      align-items: center;
+      border-top: 1px dashed #b49a74;
+      gap: 8px;
+    }
+    #index section button {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      text-align: left;
+      gap: 12px;
+      font: 700 24px/1.08 Caveat;
+      border-radius: 5px;
+    }
+    #index section button[aria-current] {
+      background: #255245;
+      color: #fff5d5;
+    }
+    #index small {
+      font: 14px Allo;
+      color: #a83d20;
+    }
+    #index [aria-current] small {
+      color: #ffd793;
+    }
+    #index a {
+      color: #85361f;
+      font: 14px Allo;
+      padding-block: 14px;
+    }
+    @media (max-width: 550px) {
+      nav {
+        gap: 3px;
+      }
+      #count {
+        padding: 3px 6px;
+        font-size: 17px;
+      }
+      #act {
+        padding-inline: 8px;
+      }
+    }
   </style>
   <div id="stage">
     <canvas
       aria-label="Clawbotomy field book. Aaron, Clawc and Hermy gathered around a laptop on a dock under a blanket tent. A pixel brain learns to remove unnecessary animations."
     ></canvas>
     <div id="targets"></div>
+    <div id="pond" inert>
+      <div id="pool">
+        <p>
+          I’d put two designs in exactly the same spot. To see the second one
+          you had to make the first one disappear. Which meant that half the
+          comparison was happening somewhere I couldn’t see it, in the reader’s
+          memory.
+        </p>
+        <div id="lines" aria-hidden="true"></div>
+        <button hidden id="swim" aria-labelledby="cue">
+          <canvas></canvas>
+        </button>
+      </div>
+      <button hidden id="cue" aria-live="polite">
+        Tap the fish. Watch its tail.
+      </button>
+    </div>
   </div>
   <nav aria-label="Field book">
-    <button id="back" hidden>Close</button><span id="count"></span
+    <button id="back" hidden>Close</button
+    ><button
+      id="count"
+      aria-haspopup="dialog"
+      aria-label="Contents"
+      disabled
+    ></button
     ><button id="act" disabled>Binding the book…</button
     ><button id="view" hidden>Close</button>
   </nav>
   <div role="status" style="position: absolute; clip-path: inset(100%)"></div>
+  <dialog id="index" aria-label="Contents">
+    <header>Contents <button>Close</button></header>
+  </dialog>
+  <script src="/camp/fieldwork.js"></script>
   <script src="/camp/book.js"></script>
+  <script type="module">
+    await document.fonts.load("500 37px Allo");
+    await import("/shoal.js");
+  </script>
 </html>
