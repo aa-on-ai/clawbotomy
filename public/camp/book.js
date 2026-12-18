@@ -36,6 +36,10 @@ function grain(g, w, h, amount) {
   }
   g.putImageData(pixels, 0, 0);
 }
+// The stitched portrait and its button share the closed board’s transform.
+const boardScale = 1.035,
+  boardTop = -16;
+const medallion = { x: 413, y: 555, radius: 246, stitch: 14 };
 function cover() {
   const g = surface();
   box(g, 0, 0, W, H, 24, "#214a40");
@@ -61,7 +65,7 @@ function cover() {
   g.beginPath();
   g.roundRect(84, 26, 658, 972, 18);
   g.stroke();
-  g.translate(413, 0);
+  g.translate(medallion.x, 0);
   g.fillStyle = "#ffe3ac";
   g.textAlign = "center";
   g.font = "106px Knewave";
@@ -72,17 +76,17 @@ function cover() {
   g.font = "600 47px Caveat";
   g.fillText("Field notes from indoor camp", 0, 257);
   g.save();
-  g.translate(0, 555);
+  g.translate(0, medallion.y);
   g.shadowColor = "#071917";
   g.shadowBlur = 16;
   g.shadowOffsetY = 10;
   g.beginPath();
-  g.arc(0, 0, 246, 0, 7);
+  g.arc(0, 0, medallion.radius, 0, 7);
   g.fillStyle = "#dc6529";
   g.fill();
   g.shadowColor = "transparent";
   g.setLineDash([2, 3]);
-  g.lineWidth = 14;
+  g.lineWidth = medallion.stitch;
   g.strokeStyle = "#ff9d54";
   g.stroke();
   g.beginPath();
@@ -184,7 +188,6 @@ function controls() {
     const b = document.createElement("button");
     b.className = kind;
     b.setAttribute("aria-label", label);
-    b.title = label;
     Object.assign(b.style, {
       left: spine + x * scale + "px",
       top: topY + y * scale + "px",
@@ -198,7 +201,17 @@ function controls() {
     return b;
   }
   if (!turn) {
-    hit("Open field book", 0, 0, 790, 1040, next, "cover");
+    const { x, y, radius, stitch } = medallion;
+    const r = (radius + stitch / 2) * boardScale;
+    hit(
+      "Open field book",
+      x * boardScale - r,
+      boardTop + y * boardScale - r,
+      2 * r,
+      2 * r,
+      next,
+      "cover",
+    );
     won.forEach((yes, i) => {
       if (yes)
         hit(
@@ -447,8 +460,8 @@ function draw() {
   const board = ease(clamp(turn / 0.7));
   function coverAtAngle() {
     ctx.save();
-    ctx.translate(0, -16);
-    ctx.scale(1.035, 1.035);
+    ctx.translate(0, boardTop);
+    ctx.scale(boardScale, boardScale);
     leaf(board, face, lining, true);
     ctx.restore();
   }

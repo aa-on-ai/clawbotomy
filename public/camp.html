@@ -81,22 +81,16 @@
       cursor: grabbing;
     }
     #targets .cover {
-      border-radius: 2%;
-    }
-    #targets .cover:hover {
-      background: #fff4ad09;
-      box-shadow: none;
-      outline: none;
-      transform: none;
-    }
-    #targets .cover:hover:after {
-      content: "";
-      display: block;
-      margin: auto;
-      width: 63%;
-      aspect-ratio: 1;
       border-radius: 50%;
-      box-shadow: 0 0 30px #ffc46f99;
+    }
+    #targets .cover:hover,
+    #targets .cover:focus-visible {
+      background: transparent;
+      transform: none;
+      box-shadow: 0 0 15px #ffa63e99;
+    }
+    #targets .cover:hover:not(:focus-visible) {
+      outline: none;
     }
     #count {
       font: 700 22px Caveat;
