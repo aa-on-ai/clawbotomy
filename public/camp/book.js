@@ -156,55 +156,58 @@ const cast = ["aaron", "clawc", "hermy"].map((name) => {
 const names = ["Scissors", "Memory", "Quiet", ...fieldwork.map((n) => n.name)];
 const last = names.length - 1;
 const pond = document.querySelector("#pond");
-const index = document.querySelector("#index");
+const original = document.querySelector("#original");
 const titles = [
   "The shortest celebration",
   "Who’s here?",
   "Clawc FM",
   ...fieldwork.map((n) => n.title),
 ];
-index.querySelector("button").onclick = () => index.close();
-const entries = titles.map((title, i) => {
-  const row = document.createElement("section"),
-    button = document.createElement("button"),
-    n = document.createElement("small");
-  n.textContent = String(i + 1).padStart(2, "0");
-  button.append(n, title);
-  button.onclick = () => {
-    index.close();
-    jump(i);
-  };
-  row.append(button);
-  const note = fieldwork[i - 3];
-  if (note) {
-    const link = document.createElement("a");
-    link.href = note.slug
-      ? "/notes/" + note.slug
-      : "/journal.html#:~:text=" +
-        encodeURIComponent(note.title.replace(/\.$/, ""));
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.textContent = "Original ↗";
-    link.setAttribute("aria-label", "Original: " + title);
-    row.append(link);
-  }
-  index.append(row);
-  return button;
-});
+let bookmark = null;
 count.onclick = () => {
   if (!ready || busy || drag) return;
-  entries.forEach((el, i) =>
-    el.toggleAttribute("aria-current", turn && entry === i),
-  );
-  index.showModal();
-  if (turn) entries[entry].scrollIntoView({ block: "center" });
-  else index.scrollTop = 0;
+  if (turn && entry === -1) return returnToPage();
+  bookmark = turn ? { entry, focus } : null;
+  jump(-1);
 };
+function returnToPage() {
+  if (!bookmark) return move(0);
+  prepare(bookmark.entry);
+  settle(true, bookmark.focus);
+}
+function indexControls(hit) {
+  canvas.dataset.state = "contents";
+  canvas.setAttribute("aria-label", "Contents. Choose a story.");
+  count.textContent = bookmark
+    ? "Return to " + (bookmark.entry + 1)
+    : "Close book";
+  count.setAttribute("aria-label", count.textContent);
+  back.hidden = !narrow || focus < 0;
+  act.hidden = !narrow || focus > 0;
+  view.hidden = true;
+  back.textContent = "← 1–7";
+  act.textContent = "8–14 →";
+  for (let i = 0; i < titles.length; i++) {
+    const second = i >= 7;
+    if (narrow && second !== (focus === 1)) continue;
+    const button = hit(
+      titles[i],
+      (second ? 0 : -W) + 39,
+      rowTop + (i % 7) * rowHeight,
+      684,
+      rowHeight,
+      () => jump(i),
+      "story-link",
+    );
+    if (bookmark?.entry === i) button.setAttribute("aria-current", "page");
+  }
+}
 function hidePond() {
   pond.inert = true;
   pond.style.left = "-4000px";
 }
 function clearTargets() {
+  original.hidden = true;
   targets.replaceChildren();
   hidePond();
 }
@@ -225,6 +228,27 @@ function award() {
 }
 function controls() {
   clearTargets();
+  act.hidden = false;
+  count.setAttribute("aria-label", "Contents");
+  if (turn && entry === -1) {
+    if (!busy && !drag) indexControls(hit);
+    return;
+  }
+  if (turn && entry >= 3 && focus !== 1 && !busy && !drag) {
+    const note = fieldwork[entry - 3];
+    original.href = note.slug
+      ? "/notes/" + note.slug
+      : "/journal.html#:~:text=" +
+        encodeURIComponent(note.title.replace(/\.$/, ""));
+    original.hidden = false;
+    Object.assign(original.style, {
+      left: spine - 475 * scale + "px",
+      top: topY + 917 * scale + "px",
+      width: 335 * scale + "px",
+      height: 103 * scale + "px",
+      fontSize: 36 * scale + "px",
+    });
+  }
   back.hidden = view.hidden = !turn;
   back.textContent = focus === 1 ? "← Story" : entry ? "← Prev" : "← Cover";
   view.hidden =
@@ -232,7 +256,7 @@ function controls() {
   count.disabled = !ready;
   count.textContent = turn
     ? "☰  " + (entry + 1) + " / " + names.length
-    : "☰  Contents (" + names.length + ")";
+    : "Contents";
   act.textContent = !turn
     ? "Open field book →"
     : focus === -1
@@ -539,7 +563,7 @@ function draw() {
   ctx.translate(spine, topY);
   ctx.scale(scale, scale);
   stack(1, 1);
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 4 && !(turn === 1 && entry === -1); i++) {
     const y = 24 + i * 120;
     box(
       ctx,
@@ -621,7 +645,7 @@ function draw() {
     reward();
     ctx.restore();
   }
-  if (!busy && !flip && !drag) {
+  if (!busy && !flip && !drag && (!turn || entry !== -1)) {
     for (const d of turn ? [-1, 1] : [1]) {
       ctx.save();
       ctx.scale(d, 1);
@@ -1045,6 +1069,7 @@ function radioPage() {
   return g.canvas;
 }
 function spread(i) {
+  if (i === -1) return { left: endIndex(0), right: endIndex(1) };
   if (i >= 3) return archiveSpread(fieldwork[i - 3]);
   return i
     ? { left: story(i), right: i === 1 ? memoryPage() : radioPage() }
@@ -1067,13 +1092,13 @@ function prepare(dest) {
     old: focus,
   };
 }
-function settle(commit) {
+function settle(commit, preferred) {
   busy = true;
   clearTargets();
   const start = performance.now(),
     initial = flip.p,
     end = Number(commit),
-    side = narrow ? (flip.dir > 0 ? -1 : 1) : 0;
+    side = narrow ? preferred || (flip.dir > 0 ? -1 : 1) : 0;
   function tick(now) {
     const f = reduced.matches
       ? 1
@@ -1093,9 +1118,11 @@ function settle(commit) {
     busy = false;
     focus = narrow ? focus || -1 : 0;
     zoom = Math.abs(focus);
-    controls();
     draw();
-    say("Entry " + (entry + 1) + ": " + names[entry]);
+    controls();
+    say(
+      entry === -1 ? "Contents" : "Entry " + (entry + 1) + ": " + names[entry],
+    );
   }
   frame = requestAnimationFrame(tick);
 }
@@ -1108,7 +1135,7 @@ function jump(i) {
     if (narrow) move(1, -1);
   } else {
     prepare(i);
-    settle(true);
+    settle(true, i === -1 ? (bookmark.entry >= 7 ? 1 : -1) : undefined);
   }
 }
 function navigate(d) {
@@ -1118,6 +1145,7 @@ function navigate(d) {
     return;
   }
   if (focus === -d) return move(1, d);
+  if (entry === -1) return;
   const dest = entry + d;
   if (dest < 0 || dest > last) move(0);
   else jump(dest);
@@ -1185,11 +1213,10 @@ function begin(e, dir) {
   b.onpointercancel = b.onlostpointercapture = () => finish(true);
 }
 window.addEventListener("keydown", (e) => {
-  if (index.open) return;
   if (!ready || busy || drag) return;
   if (e.key === "ArrowRight") next();
   if (e.key === "ArrowLeft") navigate(-1);
-  if (e.key === "Escape" && turn) move(0);
+  if (e.key === "Escape" && turn) entry === -1 ? returnToPage() : move(0);
 });
 window.addEventListener("resize", resize);
 art.src = "/camp/spread.png";
@@ -1252,6 +1279,7 @@ Promise.all([
     ready = true;
     act.disabled = false;
     resize();
+    if (location.hash === "#contents") count.click();
   })
   .catch(() => {
     act.disabled = false;

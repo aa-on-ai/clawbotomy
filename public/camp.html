@@ -226,62 +226,33 @@
     #cue:hover {
       background: #fff6db88;
     }
-    #index {
-      width: min(92vw, 550px);
-      max-height: 88svh;
-      border: 0;
-      border-radius: 10px;
-      background: #f7e6c8;
-      color: #372b21;
-      box-shadow: 0 20px 70px #2f210688;
-      padding: 0 20px 17px;
+    #targets .story-link:hover,
+    #targets .story-link:focus-visible {
+      transform: none;
+      box-shadow: none;
+      outline: none;
+      background: linear-gradient(
+          178deg,
+          transparent 31%,
+          #ffbf4559 32%,
+          #ffbf4559 70%,
+          transparent 71%
+        )
+        center right/86% 100% no-repeat;
     }
-    #index::backdrop {
-      background: #21190977;
+    #targets .story-link:focus-visible {
+      outline: 2px dashed #963c20;
     }
-    #index header {
-      position: sticky;
-      top: 0;
-      background: #f7e6c8;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font: 32px Knewave;
-      padding: 13px 0;
+    #original:not([hidden]) {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      color: #914125;
+      font: 700 21px Caveat;
+      text-underline-offset: 4px;
     }
-    #index header button {
-      font: 18px Allo;
-    }
-    #index section {
-      display: flex;
-      align-items: center;
-      border-top: 1px dashed #b49a74;
-      gap: 8px;
-    }
-    #index section button {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      text-align: left;
-      gap: 12px;
-      font: 700 24px/1.08 Caveat;
-      border-radius: 5px;
-    }
-    #index section button[aria-current] {
-      background: #255245;
-      color: #fff5d5;
-    }
-    #index small {
-      font: 14px Allo;
-      color: #a83d20;
-    }
-    #index [aria-current] small {
-      color: #ffd793;
-    }
-    #index a {
-      color: #85361f;
-      font: 14px Allo;
-      padding-block: 14px;
+    #original:hover {
+      color: #242e1d;
     }
     @media (max-width: 550px) {
       nav {
@@ -301,6 +272,7 @@
       aria-label="Clawbotomy field book. Aaron, Clawc and Hermy gathered around a laptop on a dock under a blanket tent. A pixel brain learns to remove unnecessary animations."
     ></canvas>
     <div id="targets"></div>
+    <a id="original" target="_blank" rel="noopener" hidden>Read original ↗</a>
     <div id="pond" inert>
       <div id="pool">
         <p>
@@ -321,19 +293,12 @@
   </div>
   <nav aria-label="Field book">
     <button id="back" hidden>Close</button
-    ><button
-      id="count"
-      aria-haspopup="dialog"
-      aria-label="Contents"
-      disabled
-    ></button
+    ><button id="count" aria-label="Contents" disabled></button
     ><button id="act" disabled>Binding the book…</button
     ><button id="view" hidden>Close</button>
   </nav>
   <div role="status" style="position: absolute; clip-path: inset(100%)"></div>
-  <dialog id="index" aria-label="Contents">
-    <header>Contents <button>Close</button></header>
-  </dialog>
+  <script src="/camp/index-art.js"></script>
   <script src="/camp/fieldwork.js"></script>
   <script src="/camp/book.js"></script>
   <script type="module">
