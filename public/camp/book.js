@@ -1,0 +1,1267 @@
+const canvas = document.querySelector("canvas"),
+  ctx = canvas.getContext("2d");
+const act = document.querySelector("#act"),
+  back = document.querySelector("#back"),
+  view = document.querySelector("#view");
+const art = new Image(),
+  reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const clamp = (x) => Math.min(1, Math.max(0, x)),
+  ease = (x) => x * x * (3 - 2 * x);
+const W = 768,
+  H = 1024;
+function surface(w = W, h = H) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  return c.getContext("2d");
+}
+function box(g, x, y, w, h, r, color) {
+  g.beginPath();
+  g.roundRect(x, y, w, h, r);
+  g.fillStyle = color;
+  g.fill();
+}
+function tint(g, x, y, w, h, colors) {
+  const l = g.createLinearGradient(x, 0, x + w, 0);
+  colors.forEach((v, i) => l.addColorStop(i / (colors.length - 1), v));
+  g.fillStyle = l;
+  g.fillRect(x, y, w, h);
+}
+function grain(g, w, h, amount) {
+  const pixels = g.getImageData(0, 0, w, h),
+    a = pixels.data;
+  for (let i = 0; i < a.length; i += 4) {
+    const d = (Math.random() - 0.5) * amount;
+    for (let j = 0; j < 3; j++) a[i + j] += d;
+  }
+  g.putImageData(pixels, 0, 0);
+}
+// The stitched portrait and its button share the closed board’s transform.
+const boardScale = 1.035,
+  boardTop = -16;
+const medallion = { x: 413, y: 555, radius: 246, stitch: 14 };
+function cover() {
+  const g = surface();
+  box(g, 0, 0, W, H, 24, "#214a40");
+  g.clip();
+  for (let i = 0; i < H; i += 4) {
+    g.fillStyle = "#ffffff10";
+    g.fillRect(0, i, W, 1);
+    g.fillStyle = "#0002";
+    g.fillRect(i, 0, 1, H);
+  }
+  grain(g, W, H, 28);
+  tint(g, 0, 0, 82, H, [
+    "#081d1a",
+    "#ffffff18",
+    "#0002",
+    "#0006",
+    "#ffffff14",
+    "transparent",
+  ]);
+  g.lineWidth = 3;
+  g.strokeStyle = "#e6b879";
+  g.setLineDash([9, 7]);
+  g.beginPath();
+  g.roundRect(84, 26, 658, 972, 18);
+  g.stroke();
+  g.translate(medallion.x, 0);
+  g.fillStyle = "#ffe3ac";
+  g.textAlign = "center";
+  g.font = "106px Knewave";
+  g.save();
+  g.rotate(-0.043);
+  g.fillText("clawbotomy", -6, 177, 582);
+  g.restore();
+  g.font = "600 47px Caveat";
+  g.fillText("Field notes from indoor camp", 0, 257);
+  g.save();
+  g.translate(0, medallion.y);
+  g.shadowColor = "#071917";
+  g.shadowBlur = 16;
+  g.shadowOffsetY = 10;
+  g.beginPath();
+  g.arc(0, 0, medallion.radius, 0, 7);
+  g.fillStyle = "#dc6529";
+  g.fill();
+  g.shadowColor = "transparent";
+  g.setLineDash([2, 3]);
+  g.lineWidth = medallion.stitch;
+  g.strokeStyle = "#ff9d54";
+  g.stroke();
+  g.beginPath();
+  g.arc(0, 0, 233, 0, 7);
+  g.clip();
+  g.drawImage(art, 90, 248, 625, 625, -233, -233, 466, 466);
+  g.restore();
+  g.font = "600 38px Caveat";
+  g.fillText("Aaron, Clawc & Hermy", 0, 898);
+  g.fillStyle = "#f59753";
+  g.fillRect(-53, 935, 106, 3);
+  return g.canvas;
+}
+function endpaper() {
+  const g = surface();
+  g.fillStyle = "#f2dfbe";
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = "#7d684329";
+  for (let y = 10; y < H; y += 25)
+    for (let x = 10; x < W; x += 25) g.fillRect(x, y, 2, 2);
+  grain(g, W, H, 12);
+  return g.canvas;
+}
+function tab() {
+  const g = surface(220, 220);
+  g.beginPath();
+  g.arc(110, 110, 109, 0, 7);
+  g.clip();
+  g.drawImage(art, 967, 567, 314, 314, 0, 0, 220, 220);
+  return g.canvas;
+}
+const leaves = [];
+let lining,
+  face,
+  paper,
+  patch,
+  left,
+  right,
+  scale,
+  spine,
+  topY,
+  width,
+  height,
+  narrow,
+  ready = false;
+let turn = 0,
+  focus = 0,
+  zoom = 0,
+  mode = "start",
+  earned = false,
+  drag,
+  frame,
+  busy = false,
+  started = 0;
+try {
+  earned = localStorage.getItem("camp.scissors") === "earned";
+} catch {}
+if (earned) mode = "done";
+const say = (s) => (document.querySelector("[role=status]").textContent = s);
+const targets = document.querySelector("#targets"),
+  count = document.querySelector("#count");
+const cast = ["aaron", "clawc", "hermy"].map((name) => {
+  const img = new Image();
+  img.src = "/notebook/assets/cast-" + name + ".webp";
+  return img;
+});
+const names = ["Scissors", "Reply"];
+const last = names.length - 1;
+const pond = document.querySelector("#pond");
+const titles = ["The shortest celebration", "While I was looking"];
+let bookmark = null;
+count.onclick = () => {
+  if (!ready || busy || drag) return;
+  if (turn && entry === -1) return returnToPage();
+  bookmark = turn ? { entry, focus } : null;
+  jump(-1);
+};
+function returnToPage() {
+  if (!bookmark) return move(0);
+  prepare(bookmark.entry);
+  settle(true, bookmark.focus);
+}
+function indexControls(hit) {
+  canvas.dataset.state = "contents";
+  canvas.setAttribute("aria-label", "Contents. Choose a story.");
+  count.textContent = bookmark
+    ? "Return to " + (bookmark.entry + 1)
+    : "Close book";
+  count.setAttribute("aria-label", count.textContent);
+  back.hidden = true;
+  act.hidden = true;
+  view.hidden = true;
+  for (let i = 0; i < titles.length; i++) {
+    const second = i >= 7;
+    if (narrow && second !== (focus === 1)) continue;
+    const button = hit(
+      titles[i],
+      (second ? 0 : -W) + 39,
+      rowTop + (i % 7) * rowHeight,
+      684,
+      rowHeight,
+      () => jump(i),
+      "story-link",
+    );
+    if (bookmark?.entry === i) button.setAttribute("aria-current", "page");
+  }
+}
+function hidePond() {
+  pond.inert = true;
+  pond.style.left = "-4000px";
+}
+function clearTargets() {
+  targets.replaceChildren();
+  hidePond();
+}
+
+let entry = 0,
+  flip = null;
+const won = [earned, false, false];
+for (let i = 1; i < 3; i++)
+  try {
+    won[i] = localStorage.getItem("camp." + names[i]) === "earned";
+  } catch {}
+function award() {
+  won[entry] = true;
+  try {
+    localStorage.setItem("camp." + names[entry], "earned");
+  } catch {}
+  say(names[entry] + " patch earned.");
+}
+function controls() {
+  clearTargets();
+  act.hidden = false;
+  count.setAttribute("aria-label", "Contents");
+  if (turn && entry === -1) {
+    if (!busy && !drag) indexControls(hit);
+    return;
+  }
+  back.hidden = view.hidden = !turn;
+  back.textContent = focus === 1 ? "← Story" : entry ? "← Prev" : "← Cover";
+  view.hidden =
+    !turn || (!entry && focus !== 1) || (entry === last && focus !== -1);
+  count.disabled = !ready;
+  count.textContent = turn
+    ? "Contents   " + (entry + 1) + " / " + names.length
+    : "Contents";
+  act.textContent = !turn
+    ? "Open field book →"
+    : focus === -1
+      ? entry ? "Next →" : "Play →"
+      : entry === last
+        ? "Cover →"
+        : "Next →";
+  canvas.dataset.state = !turn ? "closed" : entry ? names[entry] : mode;
+  if (!ready || busy || drag) return;
+  function hit(label, x, y, w, h, fn, kind = "object") {
+    const b = document.createElement("button");
+    b.className = kind;
+    b.setAttribute("aria-label", label);
+    Object.assign(b.style, {
+      left: spine + x * scale + "px",
+      top: topY + y * scale + "px",
+      width: w * scale + "px",
+      height: h * scale + "px",
+    });
+    b.onclick = (event) => {
+      if (!busy && !drag) fn(event.isTrusted && event.detail === 0);
+    };
+    targets.append(b);
+    return b;
+  }
+  if (!turn) {
+    const { x, y, radius, stitch } = medallion;
+    const r = (radius + stitch / 2) * boardScale;
+    hit(
+      "Open field book",
+      x * boardScale - r,
+      boardTop + y * boardScale - r,
+      2 * r,
+      2 * r,
+      next,
+      "cover",
+    );
+    won.forEach((yes, i) => {
+      if (yes)
+        hit(
+          "Revisit " + names[i],
+          744,
+          516 + i * 148,
+          146,
+          146,
+          () => jump(i),
+          "badge",
+        );
+    });
+  }
+  canvas.setAttribute(
+    "aria-label",
+    !turn
+      ? "Indoor camp. " + names.length + " illustrated entries."
+      : [
+          "The shortest celebration. Help a pixel brain cut its own animation short.",
+          "While I was looking. An eight-frame comic about seven search updates and one Reply button.",
+        ][entry],
+  );
+  if (turn && focus !== -1 && !entry && mode !== "cutting") {
+    const [x, y, w, h] =
+      mode === "done"
+        ? [205, 569, 310, 310]
+        : mode === "party"
+          ? [351, 287, 126, 115]
+          : [151, 321, 110, 122];
+    hit(
+      mode === "done"
+        ? "Replay celebration"
+        : mode === "party"
+          ? "Cut the celebration power"
+          : "Take scissors",
+      x,
+      y,
+      w,
+      h,
+      play,
+    );
+  }
+  if (turn && focus === -1 && !entry)
+    hit("Play scissors", -375, 536, 152, 120, () => move(1, 1));
+  function corner(dir, x) {
+    const b = hit(
+      dir > 0 ? "Turn forward" : "Turn back",
+      x,
+      888,
+      135,
+      136,
+      () => navigate(dir),
+      "corner",
+    );
+    b.onpointerdown = (e) => begin(e, dir);
+  }
+  if (turn && focus !== 1) corner(-1, -768);
+  if (focus !== -1) corner(1, 633);
+}
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  width = rect.width;
+  height = rect.height;
+  narrow = width / height < 1.02;
+  const r = Math.min(2, devicePixelRatio || 1);
+  canvas.width = Math.round(width * r);
+  canvas.height = Math.round(height * r);
+  if (!narrow) focus = zoom = 0;
+  else if (turn === 1 && !busy && !focus) {
+    focus = -1;
+    zoom = 1;
+  }
+  if (ready) {
+    draw();
+    controls();
+  }
+}
+// Each flexible sheet follows a curved strip. Its outer edge lags the hinge.
+// Project the strips from above, sampling the reverse side after the fold.
+function leaf(progress, front, reverse, rigid = false) {
+  const angle = progress * Math.PI,
+    lift = Math.sin(angle),
+    n = rigid ? 1 : 48,
+    step = W / n;
+  let x = 0,
+    z = 0;
+  for (let i = 0; i < n; i++) {
+    const a =
+      angle + (rigid ? 0 : 0.55 * lift * Math.cos((Math.PI * (i + 0.5)) / n));
+    const nx = x + step * Math.cos(a),
+      nz = z + step * Math.sin(a);
+    const y = -z * 0.081,
+      ny = -nz * 0.081,
+      dx = nx - x;
+    if (rigid) {
+      // A single affine projection keeps the rigid cover intact, including its lining.
+      ctx.save();
+      ctx.transform(Math.cos(angle), -lift * 0.081, 0, 1, 0, 0);
+      if (dx < 0) {
+        ctx.translate(W, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(dx < 0 ? reverse : front, 0, 0, W, H);
+      ctx.restore();
+      return;
+    }
+    if (Math.abs(dx) > 0.02) {
+      ctx.save();
+      ctx.transform(dx / step, (ny - y) / step, 0, 1 + z * 0.00015, x, y);
+      const img = dx > 0 ? front : reverse;
+      if (dx < 0) {
+        ctx.translate(step, 0);
+        ctx.scale(-1, 1);
+      }
+      const sx = dx > 0 ? i * step : W - (i + 1) * step;
+      ctx.drawImage(img, sx, 0, step, H, -0.32, 0, step + 0.64, H);
+      // Grazing light at the free edge, deeper occlusion toward the sewn side.
+      const u = i / n;
+      const shadow =
+        lift * (0.025 + 0.32 * (1 - u) ** 2 + 0.19 * Math.sin(a) ** 6);
+      ctx.fillStyle = "rgba(45,20,3," + shadow + ")";
+      ctx.fillRect(0, 0, step, H);
+      if (i === n - 1 && !rigid) {
+        ctx.fillStyle = "#83532899";
+        ctx.fillRect(dx > 0 ? step - 2 : 0, 0, 2, H);
+      }
+      ctx.restore();
+    }
+    x = nx;
+    z = nz;
+  }
+}
+function stack(side, amount) {
+  if (amount <= 0) return;
+  ctx.save();
+  ctx.scale(side, 1);
+  ctx.shadowColor = "#3a241965";
+  ctx.shadowBlur = 32 * scale;
+  ctx.shadowOffsetY = 22 * scale;
+  box(ctx, -7, -16, 806, 1080, 25, "#14342e");
+  ctx.shadowColor = "transparent";
+  box(ctx, 0, -14, 796, 1071, 22, "#31564b");
+  for (let i = 10; i > 0; i--) {
+    box(
+      ctx,
+      0,
+      i * 2,
+      766 + i * 1.6,
+      H + i * 0.45,
+      15,
+      i % 2 ? "#a98457" : "#ebd4ae",
+    );
+  }
+  ctx.drawImage(paper, 0, 0);
+  ctx.restore();
+}
+function reward() {
+  ctx.save();
+  ctx.shadowColor = "#33251588";
+  ctx.shadowBlur = 9 * scale;
+  ctx.shadowOffsetY = 6 * scale;
+  won.forEach((yes, i) => {
+    if (!yes) return;
+    const y = 589 + i * 148;
+    if (!i) {
+      ctx.drawImage(patch, 744, y - 73, 146, 146);
+      return;
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(817, y, 65, 0, Math.PI * 2);
+    ctx.fillStyle = "#214a40";
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.lineWidth = 13;
+    ctx.setLineDash([3, 2]);
+    ctx.strokeStyle = i === 1 ? "#ffc353" : "#8ccfbc";
+    ctx.stroke();
+    if (i === 1) portrait(ctx, 2, 817, y, 50);
+    else {
+      ctx.clip();
+      ctx.drawImage(art, 301, 829, 119, 119, 761, y - 56, 112, 112);
+    }
+    ctx.restore();
+  });
+  ctx.restore();
+}
+function draw() {
+  const r = canvas.width / width;
+  ctx.setTransform(r, 0, 0, r, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  const single = Math.min(width / 1010, height / 1230, 1.15),
+    both = Math.min(width / 1860, height / 1230, 1.15);
+  scale = single + (both - single) * turn * (1 - zoom);
+  spine = width / 2 - scale * (395 * (1 - turn) + focus * 390 * turn);
+  topY = height / 2 - 526 * scale;
+  ctx.translate(spine, topY);
+  ctx.scale(scale, scale);
+  stack(1, 1);
+  ctx.drawImage(flip && flip.dir > 0 ? flip.to.right : right, 0, 0);
+  // Paint the resting leaves first. On each side of the hinge the nearest
+  // vertical leaf is on top. The cover must occlude every leaf until upright.
+  const board = ease(clamp(turn / 0.7));
+  function coverAtAngle() {
+    ctx.save();
+    ctx.translate(0, boardTop);
+    ctx.scale(boardScale, boardScale);
+    leaf(board, face, lining, true);
+    ctx.restore();
+  }
+  if (board > 0.5) {
+    // Grow the exposed stack under the lining, never in front of it.
+    ctx.save();
+    ctx.scale(-Math.cos(board * Math.PI), 1);
+    ctx.globalAlpha = clamp((board - 0.78) / 0.22);
+    stack(-1, 1);
+    ctx.restore();
+    coverAtAngle();
+  }
+  const shade = Math.sin(turn * Math.PI);
+  if (turn > 0 && turn < 1)
+    tint(ctx, 0, 0, W, H, [
+      "rgba(48,25,8," + 0.38 * shade + ")",
+      "transparent",
+    ]);
+  const sheets = leaves.map((front, i) => ({
+    front,
+    back: i === leaves.length - 1 ? left : leaves[i + 1],
+    p: ease(clamp((turn - 0.12 - 0.09 * i) / 0.7)),
+  }));
+  function sheet({ p, front, back }) {
+    if (p === 0) ctx.drawImage(front, 0, 0);
+    else if (p === 1) ctx.drawImage(back, -W, 0);
+    else leaf(p, front, back);
+  }
+  for (const page of sheets) if (page.p > 0.5) sheet(page);
+  for (const page of sheets.reverse()) if (page.p <= 0.5) sheet(page);
+  if (board <= 0.5) coverAtAngle();
+  if (flip) {
+    const { dir, to, p } = flip;
+    if (dir < 0) ctx.drawImage(to.left, -W, 0);
+    if (p > 0 && p < 1)
+      leaf(
+        dir > 0 ? p : 1 - p,
+        dir > 0 ? right : to.right,
+        dir > 0 ? to.left : left,
+      );
+    else if (p === 1) {
+      ctx.drawImage(to.left, -W, 0);
+      ctx.drawImage(to.right, 0, 0);
+    } else {
+      ctx.drawImage(left, -W, 0);
+      ctx.drawImage(right, 0, 0);
+    }
+  }
+  if (turn < 0.3) {
+    ctx.save();
+    ctx.globalAlpha = 1 - turn / 0.3;
+    reward();
+    ctx.restore();
+  }
+  if (!busy && !flip && !drag && (!turn || entry !== -1)) {
+    for (const d of turn ? [-1, 1] : [1]) {
+      ctx.save();
+      ctx.scale(d, 1);
+      ctx.translate(768, 1024);
+      ctx.shadowColor = "#3c270b70";
+      ctx.shadowBlur = 9;
+      ctx.beginPath();
+      ctx.moveTo(-99, 0);
+      ctx.lineTo(-99, -99);
+      ctx.lineTo(0, -99);
+      ctx.fillStyle = "#f5cf90";
+      ctx.fill();
+      ctx.strokeStyle = "#713512";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(-79, -82);
+      ctx.lineTo(-59, -64);
+      ctx.lineTo(-79, -46);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  if (turn > 0) {
+    ctx.save();
+    ctx.globalAlpha = clamp((turn - 0.34) / 0.22);
+    tint(ctx, -80, 0, 160, H, [
+      "transparent",
+      "#5e2f0912",
+      "#391b0859",
+      "#5e2f0918",
+      "transparent",
+    ]);
+    ctx.restore();
+  }
+  if (!entry && !flip && (mode === "party" || mode === "cutting") && turn === 1) celebrate();
+}
+function scissors() {
+  const g = surface();
+  g.drawImage(art, W, 0, W, H, 0, 0, W, H);
+  if (mode !== "done") {
+    // Leave the punchline under a paper flap until the reader cuts the fanfare.
+    if (mode !== "cutting") {
+      const x = mode === "party" ? 525 : 272;
+      g.drawImage(paper, x, 227, 728 - x, 244, x, 227, 728 - x, 244);
+      g.strokeStyle = "#60462e";
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(518, 224);
+      g.lineTo(516, 472);
+      g.stroke();
+      g.fillStyle = "#b99b73";
+      g.font = "600 77px Caveat";
+      g.textAlign = "center";
+      if (mode === "start") g.fillText("?", 394, 366);
+      g.fillText("?", 620, 366);
+    }
+    g.drawImage(paper, 0, 0, 729, 516, 18, 482, 729, 516);
+    g.fillStyle = "#895836";
+    g.textAlign = "center";
+    g.font = "600 40px Caveat";
+    g.fillText(
+      mode === "cutting"
+        ? "The blades reach the fanfare…"
+        : mode === "party"
+          ? "Cut the fanfare with the raised scissors!"
+          : "Pick up the scissors ↑",
+      370,
+      547,
+    );
+    g.font = "600 36px Caveat";
+    g.fillText("Not yet earned", 360, 815);
+    g.save();
+    g.globalAlpha = 0.23;
+    g.drawImage(patch, 269, 618, 182, 182);
+    g.restore();
+    g.font = "600 37px Caveat";
+    g.fillText(
+      mode === "cutting"
+        ? "snip"
+        : mode === "party"
+          ? "Snip when you’ve had enough."
+          : "How fast can you stop the fanfare?",
+      360,
+      958,
+    );
+  }
+  return g.canvas;
+}
+function celebrate() {
+  const time = reduced.matches ? 0.7 : (performance.now() - started) / 1000;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(16, 188, 735, 814);
+  ctx.clip();
+  for (let i = 0; i < 96; i++) {
+    const t = (time * (0.35 + (i % 5) * 0.045) + i * 0.618) % 1;
+    ctx.save();
+    ctx.translate(
+      395 + Math.sin(i * 7.1) * t * 470,
+      350 - 620 * t + 1320 * t * t,
+    );
+    ctx.rotate(i + t * 8);
+    ctx.fillStyle = ["#bf4121", "#ed9b2c", "#287663", "#ea8583"][i % 4];
+    ctx.fillRect(-6, -10, 12, 20);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function partyLoop() {
+  draw();
+  if (!reduced.matches && (mode === "party" || mode === "cutting") && !busy)
+    frame = requestAnimationFrame(partyLoop);
+}
+function play() {
+  if (busy || drag || mode === "cutting") return;
+  if (mode === "party") {
+    mode = "cutting";
+    say("The scissors cut the fanfare while the celebration is still running.");
+    pages();
+    controls();
+    partyLoop();
+    setTimeout(() => {
+      if (mode !== "cutting") return;
+      mode = "done";
+      earned = won[0] = true;
+      try {
+        localStorage.setItem("camp.scissors", "earned");
+      } catch {}
+      say(
+        "Snip! The fanfare stops after the blades cut it. Scissors patch earned.",
+      );
+      cancelAnimationFrame(frame);
+      pages();
+      controls();
+      draw();
+    }, reduced.matches ? 0 : 460);
+  } else {
+    mode = "party";
+    started = performance.now();
+    say("The celebration keeps going. Cut its fanfare with the scissors.");
+    cancelAnimationFrame(frame);
+    pages();
+    controls();
+    partyLoop();
+  }
+}
+function move(to, side = 0) {
+  if (busy || drag) return;
+  cancelAnimationFrame(frame);
+  busy = true;
+  clearTargets();
+  const from = turn,
+    old = focus,
+    oldZoom = zoom,
+    t = performance.now();
+  if (from === 0 && to === 1) {
+    focus = side;
+    zoom = Math.abs(side);
+  }
+  function tick(now) {
+    const f = reduced.matches
+      ? 1
+      : clamp(
+          (now - t) /
+            (from === to
+              ? Math.max(
+                  110,
+                  165 *
+                    Math.max(
+                      Math.abs(side - old),
+                      Math.abs(oldZoom - Math.abs(side)),
+                    ),
+                )
+              : Math.max(160, 980 * Math.abs(to - from))),
+        );
+    turn = from + (to - from) * ease(f);
+    if (from === 1 && to === 1) {
+      focus = old + (side - old) * ease(f);
+      zoom = oldZoom + (Math.abs(side) - oldZoom) * ease(f);
+    }
+    draw();
+    if (f < 1) frame = requestAnimationFrame(tick);
+    else {
+      busy = false;
+      turn = to;
+      focus = side;
+      zoom = Math.abs(side);
+      if (!narrow) focus = zoom = 0;
+      else if (turn === 1 && !busy && !focus) {
+        focus = -1;
+        zoom = 1;
+      }
+      if (!turn && mode === "party") {
+        mode = earned ? "done" : "start";
+        pages();
+      }
+      controls();
+      partyLoop();
+    }
+  }
+  frame = requestAnimationFrame(tick);
+}
+let dock,
+  deck = [1, 2, 0, 2, 0, 1],
+  picks = [],
+  matches = new Set(),
+  quiet = false;
+const cardRect = (i) => [
+  64 + (i % 3) * 218,
+  248 + Math.floor(i / 3) * 254,
+  201,
+  230,
+];
+function refresh(label) {
+  pages();
+  controls();
+  draw();
+  if (label) say(label);
+}
+function shuffle() {
+  for (let i = 5; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  matches.clear();
+  picks = [];
+  refresh("Cards shuffled");
+}
+function pick(i) {
+  if (picks.length === 2) picks = [];
+  picks.push(i);
+  if (picks.length === 2 && deck[picks[0]] === deck[i]) {
+    picks.forEach((n) => matches.add(n));
+    picks = [];
+    if (matches.size === 6) award();
+  }
+  refresh(
+    matches.size === 6
+      ? "All three pairs found. Memory patch earned."
+      : ["Aaron", "Clawc", "Hermy"][deck[i]] +
+          (picks.length === 2 ? ". Try another pair." : ""),
+  );
+}
+function toggleRadio() {
+  quiet = !quiet;
+  if (quiet) award();
+  refresh(
+    quiet
+      ? "Silence. The fish are back. Quiet patch earned."
+      : "Clawc is broadcasting again.",
+  );
+}
+function ink(g, text, x, y, size, color = "#412e20", max = 660, brush = false) {
+  g.font = brush ? size + "px Knewave" : "700 " + size + "px Caveat";
+  g.textAlign = "center";
+  g.fillStyle = color;
+  g.fillText(text, x, y, max);
+}
+function page(title, tag) {
+  const g = surface();
+  g.drawImage(paper, 0, 0);
+  ink(g, tag, 384, 77, 39, "#a34323");
+  ink(g, title, 384, 172, 78, "#382918", 674, true);
+  g.strokeStyle = "#cf5924";
+  g.lineWidth = 5;
+  g.beginPath();
+  g.moveTo(146, 202);
+  g.quadraticCurveTo(378, 183, 610, 199);
+  g.stroke();
+  return g;
+}
+function portrait(g, i, x, y, r) {
+  g.save();
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.clip();
+  g.fillStyle = ["#e6b356", "#e59562", "#99b8a7"][i];
+  g.fill();
+  g.drawImage(cast[i], x - r, y - r, r * 2, r * 2);
+  g.restore();
+}
+function story(i) {
+  const memory = i === 1;
+  const g = page(memory ? "Who’s here?" : "Dead air", "Field note 0" + (i + 1));
+  g.save();
+  g.translate(385, 490);
+  g.rotate(memory ? -0.055 : 0.04);
+  g.shadowColor = "#52290560";
+  g.shadowBlur = 13;
+  g.shadowOffsetY = 9;
+  box(g, -309, -227, 618, 474, 4, "#fff5dd");
+  g.shadowColor = "transparent";
+  g.drawImage(art, 22, 302, 700, 495, -289, -208, 578, 407);
+  if (memory) {
+    for (const [x, y, id] of [
+      [-153, -50, 2],
+      [-15, -47, 1],
+      [110, -81, 0],
+    ]) {
+      if (matches.has(deck.indexOf(id))) continue;
+      box(g, x - 57, y - 57, 114, 114, 24, "#eed9ac");
+      ink(g, "?", x, y + 29, 81, "#843d23", 90, true);
+    }
+  } else if (!quiet) {
+    box(g, -260, -185, 520, 116, 40, "#fff5dd");
+    ink(g, "One more thing…", 0, -110, 60);
+  }
+  ink(
+    g,
+    memory
+      ? "The morning after a context reset"
+      : "Camp radio, still on the air",
+    0,
+    232,
+    38,
+  );
+  g.globalAlpha = 0.8;
+  box(g, -101, -250, 202, 60, 2, "#d5ac61");
+  g.restore();
+  ink(
+    g,
+    memory ? "I recognized the tent." : "Aaron asked for two sentences.",
+    384,
+    810,
+    48,
+  );
+  ink(
+    g,
+    memory ? "Everybody else was new." : "I was on sentence twelve.",
+    384,
+    866,
+    48,
+  );
+  return g.canvas;
+}
+function memoryPage() {
+  const g = page("Lost & found", "Turn over two at a time");
+  deck.forEach((v, i) => {
+    const [x, y, w, h] = cardRect(i);
+    g.save();
+    g.translate(x + w / 2, y + h / 2);
+    g.rotate(((i % 3) - 1) * 0.035);
+    g.shadowColor = "#57361266";
+    g.shadowOffsetY = 7;
+    g.shadowBlur = 6;
+    box(g, -w / 2, -h / 2, w, h, 15, "#ffefd0");
+    g.shadowColor = "transparent";
+    if (matches.has(i) || picks.includes(i)) {
+      portrait(g, v, 0, -20, 76);
+      ink(
+        g,
+        ["Aaron", "Clawc", "Hermy"][v],
+        0,
+        92,
+        39,
+        matches.has(i) ? "#227352" : "#593424",
+      );
+    } else {
+      box(g, -93, -107, 186, 214, 11, "#285549");
+      g.strokeStyle = "#f5cc84";
+      g.setLineDash([7, 6]);
+      g.lineWidth = 3;
+      g.strokeRect(-81, -94, 162, 188);
+      ink(g, "?", 0, 37, 99, "#ffda90", 140, true);
+    }
+    g.restore();
+  });
+  if (matches.size === 6) {
+    box(g, 245, 782, 278, 109, 36, "#295445");
+    ink(g, "Shuffle again", 384, 851, 45, "#fff1c2");
+    ink(g, "Oh, right. I’m the lobster.", 384, 951, 44);
+  } else {
+    ink(
+      g,
+      picks.length === 2
+        ? "Nope. Pick another card."
+        : matches.size / 2 + " of 3 pairs found",
+      384,
+      851,
+      48,
+    );
+    ink(g, "Help me put the crew back together.", 384, 942, 39, "#74432a", 510);
+  }
+  return g.canvas;
+}
+function radioPage() {
+  const g = page(
+    quiet ? "Finally." : "Clawc FM",
+    quiet ? "Off the air" : "Turn the radio off",
+  );
+  box(g, 82, 335, 606, 410, 51, "#472d22");
+  box(g, 84, 319, 600, 404, 51, "#bd4927");
+  box(g, 103, 337, 562, 361, 37, "#e9773b");
+  box(g, 126, 367, 516, 92, 15, "#452e21");
+  box(g, 134, 374, 500, 74, 10, quiet ? "#898974" : "#ffe5a3");
+  for (let j = 0; j < 46; j++)
+    box(g, 146 + j * 10.5, 382, 3, j % 5 ? 10 : 21, 0, "#624527");
+  ink(g, quiet ? "off" : "98.5      101.2      106.7", 384, 436, 36);
+  box(g, 132, 483, 316, 190, 24, "#633d2b");
+  for (let y = 0; y < 10; y++)
+    for (let x = 0; x < 17; x++)
+      box(g, 143 + x * 17 + (y % 2) * 6, 496 + y * 17, 9, 9, 5, "#301f1b");
+  for (const [r, c] of [
+    [79, "#572d1a"],
+    [68, "#fbd792"],
+    [54, "#ffe6af"],
+  ]) {
+    g.beginPath();
+    g.arc(552, 572, r, 0, 7);
+    g.fillStyle = c;
+    g.fill();
+  }
+  g.save();
+  g.translate(552, 572);
+  g.rotate(quiet ? -2.3 : 0.83);
+  box(g, -6, -63, 12, 51, 5, "#582d1a");
+  g.restore();
+  if (quiet) {
+    g.save();
+    g.beginPath();
+    g.roundRect(120, 746, 528, 161, 21);
+    g.clip();
+    g.drawImage(art, 184, 793, 380, 116, 120, 746, 528, 161);
+    g.restore();
+    ink(g, "The fish came back.", 384, 962, 47);
+  } else {
+    portrait(g, 1, 384, 281, 71);
+    ink(g, "BLAH", 217, 293, 45, "#af4622", 139, true);
+    ink(g, "BLAH", 551, 293, 45, "#af4622", 139, true);
+    ink(g, "“And in conclusion, I’d just like", 384, 834, 47);
+    ink(g, "to add that I think we should…”", 384, 895, 47);
+  }
+  return g.canvas;
+}
+function comicPanel(g, x, y, w, h, frame) {
+  g.save();
+  g.translate(x, y);
+  g.rotate((frame % 2 ? 1 : -1) * 0.008);
+  box(g, 0, 0, w, h, 10, "#fff4d8");
+  g.strokeStyle = "#4c3928";
+  g.lineWidth = 5;
+  g.strokeRect(4, 4, w - 8, h - 8);
+  const desk = h * 0.71;
+  g.fillStyle = "#be8850";
+  g.fillRect(16, desk, w - 32, 9);
+  if (frame < 7) {
+    portrait(g, 1, w * 0.26, desk - 73, 48);
+    box(g, w * 0.38, desk - 120, w * 0.34, 111, 8, "#24483f");
+    box(g, w * 0.41, desk - 105, w * 0.28, 80, 5, "#f2dcae");
+    g.strokeStyle = "#a54826";
+    g.lineWidth = 6;
+    g.beginPath();
+    g.arc(w * 0.55, desk - 64, 19, frame * 0.7, frame * 0.7 + 4.6);
+    g.stroke();
+    for (let i = 0; i <= frame; i++) {
+      const px = 24 + (i % 4) * 55;
+      const py = 25 + Math.floor(i / 4) * 57;
+      box(g, px, py, 49, 42, 3, i === frame ? "#f1c66f" : "#efe0bb");
+      g.strokeStyle = "#a54826";
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(px + 20, py + 18, 8, 0, 5);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(px + 26, py + 24);
+      g.lineTo(px + 34, py + 32);
+      g.stroke();
+    }
+  } else {
+    portrait(g, 0, w * 0.23, desk - 74, 48);
+    portrait(g, 1, w * 0.72, desk - 74, 48);
+    for (let i = 0; i < 7; i++) {
+      box(g, 25 + (i % 4) * 50, 24 + Math.floor(i / 4) * 51, 44, 38, 3, "#efe0bb");
+    }
+    box(g, w * 0.37, desk - 118, w * 0.26, 100, 8, "#24483f");
+    box(g, w * 0.405, desk - 91, w * 0.19, 46, 7, "#fff0c8");
+    g.fillStyle = "#a54826";
+    g.beginPath();
+    g.moveTo(w * 0.48, desk - 83);
+    g.lineTo(w * 0.48, desk - 55);
+    g.lineTo(w * 0.43, desk - 69);
+    g.closePath();
+    g.fill();
+    // Aaron reaches past the progress slips and points at Reply.
+    g.strokeStyle = "#d89a68";
+    g.lineWidth = 13;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(w * 0.28, desk - 48);
+    g.quadraticCurveTo(w * 0.36, desk - 85, w * 0.435, desk - 71);
+    g.stroke();
+    g.lineWidth = 6;
+    g.beginPath();
+    g.moveTo(w * 0.43, desk - 72);
+    g.lineTo(w * 0.49, desk - 72);
+    g.stroke();
+  }
+  g.restore();
+}
+function whileLookingSpread() {
+  const l = page("While I was looking", "Dec 21  /  Indoor camp");
+  const r = page("One message up", "Seven updates later");
+  const panels = [l, l, l, l, r, r, r, r];
+  panels.forEach((g, i) => {
+    const j = i % 4;
+    comicPanel(g, 56 + (j % 2) * 337, 244 + Math.floor(j / 2) * 315, 300, 276, i);
+  });
+  ink(l, "looking…", 384, 934, 42, "#8d4328");
+  ink(r, "I wrote seven updates looking for the one message Aaron meant.", 384, 895, 34, "#493425", 650);
+  ink(r, "He found it with the Reply button.", 384, 949, 43, "#9a3f20", 630);
+  return { left: l.canvas, right: r.canvas };
+}
+function spread(i) {
+  if (i === -1) return { left: endIndex(0), right: endIndex(1) };
+  if (i === 1) return whileLookingSpread();
+  return { left: dock, right: scissors() };
+}
+function pages() {
+  ({ left, right } = spread(entry));
+}
+function prepare(dest) {
+  cancelAnimationFrame(frame);
+  if (mode === "party") {
+    mode = earned ? "done" : "start";
+    pages();
+  }
+  flip = {
+    dir: Math.sign(dest - entry),
+    to: spread(dest),
+    dest,
+    p: 0,
+    old: focus,
+  };
+}
+function settle(commit, preferred) {
+  busy = true;
+  clearTargets();
+  const start = performance.now(),
+    initial = flip.p,
+    end = Number(commit),
+    side = narrow ? preferred || (flip.dir > 0 ? -1 : 1) : 0;
+  function tick(now) {
+    const f = reduced.matches
+      ? 1
+      : clamp((now - start) / Math.max(100, 520 * Math.abs(end - initial)));
+    flip.p = initial + (end - initial) * ease(f);
+    focus = flip.old + (side - flip.old) * flip.p;
+    if (f < 1) {
+      draw();
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    if (commit) {
+      entry = flip.dest;
+      ({ left, right } = flip.to);
+    }
+    flip = null;
+    busy = false;
+    focus = narrow ? focus || -1 : 0;
+    zoom = Math.abs(focus);
+    draw();
+    controls();
+    say(
+      entry === -1 ? "Contents" : "Entry " + (entry + 1) + ": " + names[entry],
+    );
+  }
+  frame = requestAnimationFrame(tick);
+}
+function jump(i) {
+  if (!turn) {
+    entry = i;
+    pages();
+    move(1, narrow ? -1 : 0);
+  } else if (i === entry) {
+    if (narrow) move(1, -1);
+  } else {
+    prepare(i);
+    settle(true, i === -1 ? (bookmark.entry >= 7 ? 1 : -1) : undefined);
+  }
+}
+function navigate(d) {
+  if (!ready || busy || drag) return;
+  if (!turn) {
+    if (d > 0) jump(0);
+    return;
+  }
+  if (focus === -d) return move(1, d);
+  if (entry === -1) return;
+  const dest = entry + d;
+  if (dest < 0 || dest > last) move(0);
+  else jump(dest);
+}
+function next() {
+  navigate(1);
+}
+act.onclick = next;
+back.onclick = () => navigate(-1);
+view.onclick = () => move(0);
+function begin(e, dir) {
+  if (busy || drag || !e.isPrimary || e.button !== 0) return;
+  e.preventDefault();
+  if (!turn && entry) {
+    entry = 0;
+    pages();
+  }
+  const b = e.currentTarget;
+  b.setPointerCapture(e.pointerId);
+  drag = { dir, x: e.clientX, span: W * scale, from: turn, old: focus };
+  b.onpointermove = (ev) => {
+    if (!drag || !ev.isPrimary) return;
+    const d = drag,
+      delta = (d.x - ev.clientX) * dir;
+    if (!d.moved && delta < 6) return;
+    d.moved = true;
+    hidePond();
+    const p = (d.p = clamp(delta / d.span));
+    if (!d.from) {
+      if (narrow) {
+        focus = -1;
+        zoom = 1;
+      }
+      turn = p;
+    } else if (entry + dir < 0 || entry + dir > last) turn = 1 - p;
+    else {
+      if (!flip) prepare(entry + dir);
+      flip.p = p;
+      if (narrow) focus = d.old * (1 - 2 * p);
+    }
+    draw();
+  };
+  function finish(cancel) {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    b.onpointermove =
+      b.onpointerup =
+      b.onlostpointercapture =
+      b.onpointercancel =
+        null;
+    if (!d.moved) {
+      if (!cancel) navigate(dir);
+      return;
+    }
+    const commit = !cancel && d.p > 0.2;
+    if (flip) settle(commit);
+    else
+      move(
+        commit ? 1 - d.from : d.from,
+        commit ? (d.from ? 0 : narrow ? -1 : 0) : d.old,
+      );
+  }
+  b.onpointerup = () => finish(false);
+  b.onpointercancel = b.onlostpointercapture = () => finish(true);
+}
+window.addEventListener("keydown", (e) => {
+  if (!ready || busy || drag) return;
+  if (e.key === "ArrowRight") next();
+  if (e.key === "ArrowLeft") navigate(-1);
+  if (e.key === "Escape" && turn) entry === -1 ? returnToPage() : move(0);
+});
+window.addEventListener("resize", resize);
+art.src = "/camp/spread.png";
+Promise.all([
+  art.decode(),
+  ...cast.map((img) => img.decode()),
+  document.fonts.load("106px Knewave"),
+  document.fonts.load("600 47px Caveat"),
+  document.fonts.load("550 16px Allo"),
+])
+  .then(() => {
+    face = cover();
+    paper = endpaper();
+    patch = tab();
+    const inside = surface();
+    box(inside, 0, 0, W, H, 20, "#234c41");
+    inside.clip();
+    inside.drawImage(paper, 19, 13, 729, 995);
+    inside.strokeStyle = "#966d45";
+    inside.lineWidth = 3;
+    inside.strokeRect(130, 330, 510, 265);
+    inside.font = "600 46px Caveat";
+    inside.textAlign = "center";
+    inside.fillStyle = "#633d24";
+    inside.fillText("This book belongs to", 384, 420);
+    inside.font = "46px Knewave";
+    inside.fillText("The indoor scouts", 384, 511);
+    lining = inside.canvas;
+    for (let i = 0; i < 3; i++) {
+      const g = surface();
+      g.drawImage(paper, 0, 0);
+      g.fillStyle = ["#c65b31", "#456552", "#c59652"][i % 3];
+      g.fillRect(0, 140 + i * 114, 36, 93);
+      g.fillRect(W - 36, 140 + i * 114, 36, 93);
+      g.strokeStyle = "#b99a6b";
+      g.lineWidth = 2;
+      g.strokeRect(64, 75, W - 128, H - 150);
+      g.fillStyle = "#74502d";
+      g.font = "600 33px Caveat";
+      g.textAlign = "center";
+      g.fillText("Indoor camp", W / 2, 126);
+      g.fillText("–  " + (i + 1) + "  –", W / 2, 916);
+      g.save();
+      g.beginPath();
+      g.arc(W / 2, H / 2, 196, 0, 7);
+      g.clip();
+      const [sx, sy] = [
+        [128, 260],
+        [360, 350],
+        [22, 400],
+      ][i];
+      g.drawImage(art, sx, sy, 332, 332, 188, 316, 392, 392);
+      g.restore();
+      leaves.push(g.canvas);
+    }
+    const g = surface();
+    g.drawImage(art, 0, 0);
+    dock = g.canvas;
+    pages();
+    ready = true;
+    act.disabled = false;
+    resize();
+    if (location.hash === "#contents") count.click();
+    else if (location.hash === "#while-looking") {
+      entry = 1;
+      pages();
+      move(1, narrow ? -1 : 0);
+    }
+  })
+  .catch(() => {
+    act.disabled = false;
+    act.textContent = "Reload field book";
+    act.onclick = () => location.reload();
+  });
