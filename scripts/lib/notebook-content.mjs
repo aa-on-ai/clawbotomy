@@ -174,6 +174,10 @@ function block(value, index) {
   record(value, ['type', 'text', 'level', 'ordered', 'items', 'language', ...new Set([...MAP_FIELDS, 'gesture', ...GATE_FIELDS])], path, ['type']);
   switch (value.type) {
     case 'document-map': return documentMap(value, path);
+    case 'comparison':
+      record(value, ['type', 'heading', 'intro', 'items'], path);
+      return { type: value.type, heading: text(value.heading, path, 300), intro: text(value.intro, path, 300),
+        items: array(value.items, path, 8, 8).map((item, i) => text(item, `${path}.items[${i}]`, 500)) };
     case 'gate-runs': return gateRuns(value, path);
     case 'paragraph':
       record(value, ['type', 'text'], path);
@@ -243,7 +247,7 @@ function publicationProjection(value) {
 }
 
 const digest = projection => 'sha256:' + createHash('sha256')
-  .update(JSON.stringify({ schemaVersion: projection.blocks.some(block => block.type === 'gate-runs') ? 4 : projection.blocks.some(block => block.type === 'document-map' && block.gesture) ? 3 : projection.blocks.some(block => block.type === 'document-map') ? 2 : 1, ...projection }), 'utf8').digest('hex');
+  .update(JSON.stringify({ schemaVersion: projection.blocks.some(block => block.type === 'comparison') ? 5 : projection.blocks.some(block => block.type === 'gate-runs') ? 4 : projection.blocks.some(block => block.type === 'document-map' && block.gesture) ? 3 : projection.blocks.some(block => block.type === 'document-map') ? 2 : 1, ...projection }), 'utf8').digest('hex');
 
 /** Validate a draft-only interchange object; never adds dates or approval. */
 export function validateDraft(value) {
@@ -366,10 +370,23 @@ function renderGateRuns(gate) {
   ].join('\n');
 }
 
+function renderComparison(block) {
+  const [recovery, setup, a, aRecovery, aSetup, b, bRecovery, bSetup] = block.items.map(escapeHTML);
+  const row = (letter, first, second) =>
+    `<div><b>${letter}</b><span>${first}</span><span>${second}</span></div>`;
+  return `<figure class="switchTrial">
+    <strong>${escapeHTML(block.heading)}</strong>
+    <div class="taskSwitch"><em>${recovery}</em><input type="checkbox" role="switch" aria-label="${setup}"><em>${setup}</em></div>
+    <div aria-live="polite" aria-atomic="true">${row(a, aRecovery, aSetup)}${row(b, bRecovery, bSetup)}</div>
+    <figcaption>${escapeHTML(block.intro)}</figcaption>
+  </figure>`;
+}
+
 function renderArticle(note, preview) {
   const body = note.blocks.map(block => {
     switch (block.type) {
       case 'document-map': return renderDocumentMap(block);
+      case 'comparison': return renderComparison(block);
       case 'gate-runs': return renderGateRuns(block);
       case 'paragraph': return `<p>${escapeHTML(block.text)}</p>`;
       case 'heading': return `<h${block.level}>${escapeHTML(block.text)}</h${block.level}>`;
