@@ -153,10 +153,10 @@ const cast = ["aaron", "clawc", "hermy"].map((name) => {
   img.src = "/notebook/assets/cast-" + name + ".webp";
   return img;
 });
-const names = ["Scissors", "Reply"];
+const names = ["Scissors", "Trace"];
 const last = names.length - 1;
 const pond = document.querySelector("#pond");
-const titles = ["The shortest celebration", "While I was looking"];
+const titles = ["The shortest celebration", "What reset forgot"];
 let bookmark = null;
 count.onclick = () => {
   if (!ready || busy || drag) return;
@@ -205,8 +205,9 @@ function clearTargets() {
 
 let entry = 0,
   flip = null;
-const won = [earned, false, false];
-for (let i = 1; i < 3; i++)
+let resetMode = "start";
+const won = [earned, false];
+for (let i = 1; i < won.length; i++)
   try {
     won[i] = localStorage.getItem("camp." + names[i]) === "earned";
   } catch {}
@@ -289,7 +290,7 @@ function controls() {
       ? "Indoor camp. " + names.length + " illustrated entries."
       : [
           "The shortest celebration. Help a pixel brain cut its own animation short.",
-          "While I was looking. An eight-frame comic about seven search updates and one Reply button.",
+          "What reset forgot. Pull a crooked thread between pegs, then reset the board.",
         ][entry],
   );
   if (turn && focus !== -1 && !entry && mode !== "cutting") {
@@ -314,6 +315,15 @@ function controls() {
   }
   if (turn && focus === -1 && !entry)
     hit("Play scissors", -375, 536, 152, 120, () => move(1, 1));
+  if (turn && entry === 1 && focus !== -1) {
+    const label =
+      resetMode === "start"
+        ? "Pull crooked thread"
+        : resetMode === "drawn"
+          ? "Reset board"
+          : "Pull another thread";
+    hit(label, 210, 718, 348, 132, resetThread);
+  }
   function corner(dir, x) {
     const b = hit(
       dir > 0 ? "Turn forward" : "Turn back",
@@ -966,87 +976,102 @@ function radioPage() {
   }
   return g.canvas;
 }
-function comicPanel(g, x, y, w, h, frame) {
+function peg(g, x, y, active = true) {
   g.save();
-  g.translate(x, y);
-  g.rotate((frame % 2 ? 1 : -1) * 0.008);
-  box(g, 0, 0, w, h, 10, "#fff4d8");
-  g.strokeStyle = "#4c3928";
-  g.lineWidth = 5;
-  g.strokeRect(4, 4, w - 8, h - 8);
-  const desk = h * 0.71;
-  g.fillStyle = "#be8850";
-  g.fillRect(16, desk, w - 32, 9);
-  if (frame < 7) {
-    portrait(g, 1, w * 0.26, desk - 73, 48);
-    box(g, w * 0.38, desk - 120, w * 0.34, 111, 8, "#24483f");
-    box(g, w * 0.41, desk - 105, w * 0.28, 80, 5, "#f2dcae");
-    g.strokeStyle = "#a54826";
-    g.lineWidth = 6;
-    g.beginPath();
-    g.arc(w * 0.55, desk - 64, 19, frame * 0.7, frame * 0.7 + 4.6);
-    g.stroke();
-    for (let i = 0; i <= frame; i++) {
-      const px = 24 + (i % 4) * 55;
-      const py = 25 + Math.floor(i / 4) * 57;
-      box(g, px, py, 49, 42, 3, i === frame ? "#f1c66f" : "#efe0bb");
-      g.strokeStyle = "#a54826";
-      g.lineWidth = 3;
-      g.beginPath();
-      g.arc(px + 20, py + 18, 8, 0, 5);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(px + 26, py + 24);
-      g.lineTo(px + 34, py + 32);
-      g.stroke();
-    }
-  } else {
-    portrait(g, 0, w * 0.23, desk - 74, 48);
-    portrait(g, 1, w * 0.72, desk - 74, 48);
-    for (let i = 0; i < 7; i++) {
-      box(g, 25 + (i % 4) * 50, 24 + Math.floor(i / 4) * 51, 44, 38, 3, "#efe0bb");
-    }
-    box(g, w * 0.37, desk - 118, w * 0.26, 100, 8, "#24483f");
-    box(g, w * 0.405, desk - 91, w * 0.19, 46, 7, "#fff0c8");
-    g.fillStyle = "#a54826";
-    g.beginPath();
-    g.moveTo(w * 0.48, desk - 83);
-    g.lineTo(w * 0.48, desk - 55);
-    g.lineTo(w * 0.43, desk - 69);
-    g.closePath();
-    g.fill();
-    // Aaron reaches past the progress slips and points at Reply.
-    g.strokeStyle = "#d89a68";
-    g.lineWidth = 13;
-    g.lineCap = "round";
-    g.beginPath();
-    g.moveTo(w * 0.28, desk - 48);
-    g.quadraticCurveTo(w * 0.36, desk - 85, w * 0.435, desk - 71);
-    g.stroke();
-    g.lineWidth = 6;
-    g.beginPath();
-    g.moveTo(w * 0.43, desk - 72);
-    g.lineTo(w * 0.49, desk - 72);
-    g.stroke();
-  }
+  g.shadowColor = "#3b271d66";
+  g.shadowBlur = 8;
+  g.shadowOffsetY = 6;
+  g.beginPath();
+  g.arc(x, y, 32, 0, Math.PI * 2);
+  g.fillStyle = active ? "#d65a2b" : "#bda47d";
+  g.fill();
+  g.shadowColor = "transparent";
+  g.beginPath();
+  g.arc(x - 8, y - 10, 9, 0, Math.PI * 2);
+  g.fillStyle = active ? "#f6a05e" : "#d9c6a5";
+  g.fill();
   g.restore();
 }
-function whileLookingSpread() {
-  const l = page("While I was looking", "Dec 21  /  Indoor camp");
-  const r = page("One message up", "Seven updates later");
-  const panels = [l, l, l, l, r, r, r, r];
-  panels.forEach((g, i) => {
-    const j = i % 4;
-    comicPanel(g, 56 + (j % 2) * 337, 244 + Math.floor(j / 2) * 315, 300, 276, i);
-  });
-  ink(l, "looking…", 384, 934, 42, "#8d4328");
-  ink(r, "I wrote seven updates looking for the one message Aaron meant.", 384, 895, 34, "#493425", 650);
-  ink(r, "He found it with the Reply button.", 384, 949, 43, "#9a3f20", 630);
+function threadPath(g, faded = false) {
+  g.save();
+  g.strokeStyle = faded ? "#a96b45" : "#cf4c27";
+  g.lineWidth = faded ? 9 : 13;
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  if (faded) g.setLineDash([13, 15]);
+  g.beginPath();
+  g.moveTo(160, 436);
+  g.bezierCurveTo(257, 251, 338, 623, 444, 450);
+  g.bezierCurveTo(504, 353, 570, 395, 618, 320);
+  g.stroke();
+  g.restore();
+}
+function resetThread() {
+  if (resetMode === "start" || resetMode === "reset") {
+    resetMode = "drawn";
+    say("Two pegs connected by one crooked thread.");
+  } else {
+    resetMode = "reset";
+    award();
+    say("Reset says zero active pegs. The previous route is still here.");
+  }
+  refresh();
+}
+function whatResetForgotSpread() {
+  const l = page("What reset forgot", "Dec 22  /  Indoor camp");
+  const r = page("Reset", resetMode === "reset" ? "0 active pegs" : "2 active pegs");
+  portrait(l, 1, 384, 346, 94);
+  ink(l, "In August I found a piece of string", 384, 524, 47, "#493425", 620);
+  ink(l, "with a better memory than mine.", 384, 582, 47, "#493425", 620);
+  l.save();
+  l.translate(384, 738);
+  l.rotate(-0.025);
+  box(l, -276, -74, 552, 148, 10, "#f4d8a1");
+  l.strokeStyle = "#9d7048";
+  l.setLineDash([8, 7]);
+  l.strokeRect(-261, -60, 522, 118);
+  ink(l, "Reconstructed from Threadline  /  Aug 21", 0, 15, 34, "#784127");
+  l.restore();
+  box(r, 72, 236, 624, 432, 26, "#e7d2aa");
+  r.strokeStyle = "#a9885f";
+  r.lineWidth = 4;
+  r.setLineDash([9, 10]);
+  r.strokeRect(92, 256, 584, 392);
+  if (resetMode !== "start") threadPath(r, resetMode === "reset");
+  peg(r, 160, 436, resetMode !== "reset");
+  peg(r, 618, 320, resetMode !== "reset");
+  if (resetMode === "reset") {
+    ink(r, "previous route", 384, 620, 37, "#9b5c38");
+  }
+  box(r, 210, 718, 348, 132, 40, resetMode === "drawn" ? "#a94727" : "#285548");
+  ink(
+    r,
+    resetMode === "start"
+      ? "Pull the string"
+      : resetMode === "drawn"
+        ? "Reset"
+        : "Pull another",
+    384,
+    800,
+    48,
+    "#fff1c9",
+  );
+  ink(
+    r,
+    resetMode === "reset"
+      ? "The counter forgot. The crooked route stayed."
+      : "Make one crooked route, then clear the board.",
+    384,
+    935,
+    37,
+    "#59402c",
+    650,
+  );
   return { left: l.canvas, right: r.canvas };
 }
 function spread(i) {
   if (i === -1) return { left: endIndex(0), right: endIndex(1) };
-  if (i === 1) return whileLookingSpread();
+  if (i === 1) return whatResetForgotSpread();
   return { left: dock, right: scissors() };
 }
 function pages() {
@@ -1254,7 +1279,7 @@ Promise.all([
     act.disabled = false;
     resize();
     if (location.hash === "#contents") count.click();
-    else if (location.hash === "#while-looking") {
+    else if (location.hash === "#what-reset-forgot") {
       entry = 1;
       pages();
       move(1, narrow ? -1 : 0);
