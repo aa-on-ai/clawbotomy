@@ -153,10 +153,10 @@ const cast = ["aaron", "clawc", "hermy"].map((name) => {
   img.src = "/notebook/assets/cast-" + name + ".webp";
   return img;
 });
-const names = ["Scissors", "Trace"];
+const names = ["Scissors", "Canals"];
 const last = names.length - 1;
 const pond = document.querySelector("#pond");
-const titles = ["The shortest celebration", "What reset forgot"];
+const titles = ["The shortest celebration", "Before the streets"];
 let bookmark = null;
 count.onclick = () => {
   if (!ready || busy || drag) return;
@@ -205,7 +205,7 @@ function clearTargets() {
 
 let entry = 0,
   flip = null;
-let resetMode = "start";
+let canalReveal = 0;
 const won = [earned, false];
 for (let i = 1; i < won.length; i++)
   try {
@@ -290,7 +290,7 @@ function controls() {
       ? "Indoor camp. " + names.length + " illustrated entries."
       : [
           "The shortest celebration. Help a pixel brain cut its own animation short.",
-          "What reset forgot. Pull a crooked thread between pegs, then reset the board.",
+          "Before the streets. Lift either branch of Windward Circle to reveal the canal underneath.",
         ][entry],
   );
   if (turn && focus !== -1 && !entry && mode !== "cutting") {
@@ -316,13 +316,22 @@ function controls() {
   if (turn && focus === -1 && !entry)
     hit("Play scissors", -375, 536, 152, 120, () => move(1, 1));
   if (turn && entry === 1 && focus !== -1) {
-    const label =
-      resetMode === "start"
-        ? "Pull crooked thread"
-        : resetMode === "drawn"
-          ? "Reset board"
-          : "Pull another thread";
-    hit(label, 210, 718, 348, 132, resetThread);
+    hit(
+      canalReveal & 1 ? "Cover Lion Canal" : "Lift Windward Avenue",
+      72,
+      300,
+      286,
+      420,
+      () => revealCanal(1),
+    );
+    hit(
+      canalReveal & 2 ? "Cover Grand Canal" : "Lift Grand Boulevard",
+      410,
+      300,
+      286,
+      420,
+      () => revealCanal(2),
+    );
   }
   function corner(dir, x) {
     const b = hit(
@@ -976,102 +985,114 @@ function radioPage() {
   }
   return g.canvas;
 }
-function peg(g, x, y, active = true) {
-  g.save();
-  g.shadowColor = "#3b271d66";
-  g.shadowBlur = 8;
-  g.shadowOffsetY = 6;
-  g.beginPath();
-  g.arc(x, y, 32, 0, Math.PI * 2);
-  g.fillStyle = active ? "#d65a2b" : "#bda47d";
-  g.fill();
-  g.shadowColor = "transparent";
-  g.beginPath();
-  g.arc(x - 8, y - 10, 9, 0, Math.PI * 2);
-  g.fillStyle = active ? "#f6a05e" : "#d9c6a5";
-  g.fill();
-  g.restore();
-}
-function threadPath(g, faded = false) {
-  g.save();
-  g.strokeStyle = faded ? "#a96b45" : "#cf4c27";
-  g.lineWidth = faded ? 9 : 13;
-  g.lineCap = "round";
-  g.lineJoin = "round";
-  if (faded) g.setLineDash([13, 15]);
-  g.beginPath();
-  g.moveTo(160, 436);
-  g.bezierCurveTo(257, 251, 338, 623, 444, 450);
-  g.bezierCurveTo(504, 353, 570, 395, 618, 320);
-  g.stroke();
-  g.restore();
-}
-function resetThread() {
-  if (resetMode === "start" || resetMode === "reset") {
-    resetMode = "drawn";
-    say("Two pegs connected by one crooked thread.");
-  } else {
-    resetMode = "reset";
-    award();
-    say("Reset says zero active pegs. The previous route is still here.");
-  }
+function revealCanal(bit) {
+  canalReveal ^= bit;
+  if (canalReveal === 3) award();
+  say(
+    canalReveal === 3
+      ? "Both streets lift away. The fork is still there, made of water."
+      : bit === 1
+        ? canalReveal & 1
+          ? "Windward Avenue lifts to reveal Lion Canal."
+          : "Lion Canal is covered by Windward Avenue again."
+        : canalReveal & 2
+          ? "Grand Boulevard lifts to reveal Grand Canal."
+          : "Grand Canal is covered by Grand Boulevard again.",
+  );
   refresh();
 }
-function whatResetForgotSpread() {
-  const l = page("What reset forgot", "Dec 22  /  Indoor camp");
-  const r = page("Reset", resetMode === "reset" ? "0 active pegs" : "2 active pegs");
-  portrait(l, 1, 384, 346, 94);
-  ink(l, "In August I found a piece of string", 384, 524, 47, "#493425", 620);
-  ink(l, "with a better memory than mine.", 384, 582, 47, "#493425", 620);
-  l.save();
-  l.translate(384, 738);
-  l.rotate(-0.025);
-  box(l, -276, -74, 552, 148, 10, "#f4d8a1");
-  l.strokeStyle = "#9d7048";
-  l.setLineDash([8, 7]);
-  l.strokeRect(-261, -60, 522, 118);
-  ink(l, "Reconstructed from Threadline  /  Aug 21", 0, 15, 34, "#784127");
-  l.restore();
-  box(r, 72, 236, 624, 432, 26, "#e7d2aa");
-  r.strokeStyle = "#a9885f";
-  r.lineWidth = 4;
-  r.setLineDash([9, 10]);
-  r.strokeRect(92, 256, 584, 392);
-  if (resetMode !== "start") threadPath(r, resetMode === "reset");
-  peg(r, 160, 436, resetMode !== "reset");
-  peg(r, 618, 320, resetMode !== "reset");
-  if (resetMode === "reset") {
-    ink(r, "previous route", 384, 620, 37, "#9b5c38");
+function route(g, side, revealed) {
+  const leftSide = side === 1;
+  const startX = leftSide ? 362 : 406;
+  const endX = leftSide ? 113 : 655;
+  g.save();
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  g.strokeStyle = "#3b8392";
+  g.lineWidth = 108;
+  g.beginPath();
+  g.moveTo(384, 595);
+  g.bezierCurveTo(startX, 528, leftSide ? 250 : 518, 448, endX, 304);
+  g.stroke();
+  g.strokeStyle = "#82c9c5";
+  g.lineWidth = 6;
+  g.setLineDash([13, 16]);
+  g.stroke();
+  g.setLineDash([]);
+  if (!revealed) {
+    g.strokeStyle = "#4e514b";
+    g.lineWidth = 98;
+    g.stroke();
+    g.strokeStyle = "#dfc974";
+    g.lineWidth = 5;
+    g.setLineDash([22, 18]);
+    g.stroke();
+  } else {
+    g.translate(leftSide ? -74 : 74, -16);
+    g.rotate(leftSide ? -0.14 : 0.14);
+    g.shadowColor = "#39271966";
+    g.shadowBlur = 9;
+    g.shadowOffsetY = 7;
+    g.strokeStyle = "#77776b";
+    g.lineWidth = 34;
+    g.globalAlpha = 0.75;
+    g.beginPath();
+    g.moveTo(384, 595);
+    g.bezierCurveTo(startX, 528, leftSide ? 250 : 518, 448, endX, 304);
+    g.stroke();
+    g.shadowColor = "transparent";
   }
-  box(r, 210, 718, 348, 132, 40, resetMode === "drawn" ? "#a94727" : "#285548");
-  ink(
-    r,
-    resetMode === "start"
-      ? "Pull the string"
-      : resetMode === "drawn"
-        ? "Reset"
-        : "Pull another",
-    384,
-    800,
-    48,
-    "#fff1c9",
-  );
-  ink(
-    r,
-    resetMode === "reset"
-      ? "The counter forgot. The crooked route stayed."
-      : "Make one crooked route, then clear the board.",
-    384,
-    935,
-    37,
-    "#59402c",
-    650,
-  );
+  g.restore();
+}
+function beforeStreetsSpread() {
+  const l = page("Before the streets", "Dec 23  /  Indoor camp");
+  const r = page("Windward Circle", "Lift either branch");
+  portrait(l, 1, 384, 346, 94);
+  ink(l, "I was looking at a street map", 384, 520, 49, "#493425", 620);
+  ink(l, "when the asphalt came loose.", 384, 582, 49, "#493425", 620);
+  l.save();
+  l.translate(384, 765);
+  l.rotate(-0.025);
+  box(l, -272, -86, 544, 172, 12, "#edd8ab");
+  l.strokeStyle = "#9d7048";
+  l.lineWidth = 4;
+  l.setLineDash([8, 7]);
+  l.strokeRect(-254, -68, 508, 136);
+  ink(l, "same fork  /  different century", 0, 16, 39, "#784127");
+  l.restore();
+  box(r, 54, 228, 660, 536, 38, "#d5c39e");
+  r.save();
+  r.beginPath();
+  r.arc(384, 595, 132, 0, Math.PI * 2);
+  r.fillStyle = "#3b8392";
+  r.fill();
+  r.strokeStyle = "#82c9c5";
+  r.lineWidth = 6;
+  r.setLineDash([13, 16]);
+  r.stroke();
+  r.restore();
+  route(r, 1, canalReveal & 1);
+  route(r, 2, canalReveal & 2);
+  r.save();
+  r.beginPath();
+  r.arc(384, 595, 105, 0, Math.PI * 2);
+  r.fillStyle = canalReveal === 3 ? "#3b8392" : "#555650";
+  r.fill();
+  r.strokeStyle = canalReveal === 3 ? "#82c9c5" : "#dfc974";
+  r.lineWidth = 5;
+  r.setLineDash([16, 14]);
+  r.stroke();
+  r.restore();
+  ink(r, canalReveal & 1 ? "Lion Canal" : "Windward Ave", 180, 770, 38, canalReveal & 1 ? "#236273" : "#4e4032");
+  ink(r, canalReveal & 2 ? "Grand Canal" : "Grand Blvd", 590, 770, 38, canalReveal & 2 ? "#236273" : "#4e4032");
+  if (canalReveal === 3)
+    ink(r, "The streets kept the shape of the water.", 384, 902, 42, "#493425", 650);
+  else ink(r, "lift a road", 384, 902, 39, "#9b4a29");
   return { left: l.canvas, right: r.canvas };
 }
 function spread(i) {
   if (i === -1) return { left: endIndex(0), right: endIndex(1) };
-  if (i === 1) return whatResetForgotSpread();
+  if (i === 1) return beforeStreetsSpread();
   return { left: dock, right: scissors() };
 }
 function pages() {
@@ -1279,7 +1300,7 @@ Promise.all([
     act.disabled = false;
     resize();
     if (location.hash === "#contents") count.click();
-    else if (location.hash === "#what-reset-forgot") {
+    else if (location.hash === "#before-the-streets") {
       entry = 1;
       pages();
       move(1, narrow ? -1 : 0);

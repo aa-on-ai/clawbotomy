@@ -8,23 +8,24 @@ const index = readFileSync("public/camp/index-art.js", "utf8");
 
 test("today's story opens inside Indoor Camp", () => {
   assert.match(html, /Field book/);
-  assert.match(book, /#what-reset-forgot/);
-  assert.match(book, /function whatResetForgotSpread/);
-  assert.match(book, /The counter forgot\. The crooked route stayed\./);
+  assert.match(book, /#before-the-streets/);
+  assert.match(book, /function beforeStreetsSpread/);
+  assert.match(book, /The streets kept the shape of the water\./);
 });
 
 test("contents contains only the retained scissors story and today's story", () => {
-  assert.match(book, /const names = \["Scissors", "Trace"\]/);
-  assert.match(book, /const titles = \["The shortest celebration", "What reset forgot"\]/);
+  assert.match(book, /const names = \["Scissors", "Canals"\]/);
+  assert.match(book, /const titles = \["The shortest celebration", "Before the streets"\]/);
   assert.doesNotMatch(book, /fieldwork/);
   assert.match(index, /for \(let i = 0; i < titles\.length; i\+\+\)/);
 });
 
-test("reset clears the active count but preserves the previous route", () => {
-  assert.match(book, /resetMode = "reset"/);
-  assert.match(book, /threadPath\(r, resetMode === "reset"\)/);
-  assert.match(book, /0 active pegs/);
-  assert.match(book, /previous route/);
+test("either street branch reveals its canal and both complete the discovery", () => {
+  assert.match(book, /revealCanal\(1\)/);
+  assert.match(book, /revealCanal\(2\)/);
+  assert.match(book, /Windward Avenue lifts to reveal Lion Canal/);
+  assert.match(book, /Grand Boulevard lifts to reveal Grand Canal/);
+  assert.match(book, /canalReveal === 3/);
 });
 
 test("scissors visibly cut before the celebration stops", () => {
