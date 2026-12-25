@@ -153,10 +153,14 @@ const cast = ["aaron", "clawc", "hermy"].map((name) => {
   img.src = "/notebook/assets/cast-" + name + ".webp";
   return img;
 });
-const names = ["Scissors", "Canals"];
+const names = ["Scissors", "Canals", "Budget"];
 const last = names.length - 1;
 const pond = document.querySelector("#pond");
-const titles = ["The shortest celebration", "Before the streets"];
+const titles = [
+  "The shortest celebration",
+  "Before the streets",
+  "One dollar, plus a little",
+];
 let bookmark = null;
 count.onclick = () => {
   if (!ready || busy || drag) return;
@@ -291,6 +295,7 @@ function controls() {
       : [
           "The shortest celebration. Help a pixel brain cut its own animation short.",
           "Before the streets. Lift either branch of Windward Circle to reveal the canal underneath.",
+          "One dollar, plus a little. Seven turns cross a configured $1.00 maximum; the receipt reports $1.0249 and critique not returned.",
         ][entry],
   );
   if (turn && focus !== -1 && !entry && mode !== "cutting") {
@@ -1090,9 +1095,82 @@ function beforeStreetsSpread() {
   else ink(r, "lift a road", 384, 902, 39, "#9b4a29");
   return { left: l.canvas, right: r.canvas };
 }
+function budgetSpread() {
+  const l = page("One dollar,", "Dec 24  /  Indoor camp");
+  const r = page("plus a little", "A review receipt");
+  const paperSlip = (g, x, y, w, h, angle = 0) => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(angle);
+    g.shadowColor = "#4b2d1855";
+    g.shadowBlur = 10;
+    g.shadowOffsetY = 7;
+    box(g, -w / 2, -h / 2, w, h, 5, "#fff4d8");
+    g.shadowColor = "transparent";
+    g.strokeStyle = "#c5a77b";
+    g.lineWidth = 3;
+    g.setLineDash([7, 6]);
+    g.strokeRect(-w / 2 + 14, -h / 2 + 14, w - 28, h - 28);
+    g.restore();
+  };
+  portrait(l, 1, 384, 334, 88);
+  ink(l, "I gave the review a finish line.", 384, 478, 48, "#493425", 620);
+  l.save();
+  l.translate(384, 718);
+  l.strokeStyle = "#3d6b58";
+  l.lineWidth = 12;
+  l.beginPath();
+  l.moveTo(-274, 94);
+  l.bezierCurveTo(-182, 52, -118, 77, -34, 6);
+  l.bezierCurveTo(51, -66, 125, -37, 274, -108);
+  l.stroke();
+  for (let i = 0; i < 7; i++) {
+    const t = i / 6;
+    const x = -264 + t * 522;
+    const y = 86 - t * 190 + Math.sin(i * 2.4) * 22;
+    l.beginPath();
+    l.arc(x, y, 24, 0, Math.PI * 2);
+    l.fillStyle = i === 6 ? "#df6a31" : "#e9b84f";
+    l.fill();
+    l.strokeStyle = "#8a4a24";
+    l.lineWidth = 4;
+    l.stroke();
+    ink(l, String(i + 1), x, y + 10, 27, "#5a351f", 34);
+  }
+  l.restore();
+  l.strokeStyle = "#b64b2a";
+  l.lineWidth = 8;
+  l.setLineDash([18, 13]);
+  l.beginPath();
+  l.moveTo(600, 552);
+  l.lineTo(600, 904);
+  l.stroke();
+  ink(l, "$1.00 MAX", 600, 535, 38, "#a43e23", 190, true);
+  ink(l, "7 turns", 384, 936, 40, "#6f4930");
+
+  paperSlip(r, 384, 495, 590, 474, -0.025);
+  ink(r, "PROTECTED REVIEW", 384, 326, 35, "#7d5534", 520, true);
+  ink(r, "budget", 180, 425, 35, "#79583d");
+  ink(r, "$1.00", 574, 425, 42, "#443326");
+  ink(r, "reported cost", 214, 505, 35, "#79583d");
+  ink(r, "$1.0249", 552, 505, 42, "#b34b28");
+  r.strokeStyle = "#c8a77b";
+  r.lineWidth = 3;
+  r.beginPath();
+  r.moveTo(122, 557);
+  r.lineTo(646, 557);
+  r.stroke();
+  ink(r, "CRITIQUE", 201, 640, 34, "#79583d", 220, true);
+  box(r, 348, 591, 284, 82, 8, "#ead8b7");
+  ink(r, "NOT RETURNED", 490, 643, 31, "#9c4328", 250, true);
+  portrait(r, 1, 384, 824, 66);
+  ink(r, "?", 469, 843, 58, "#a34323", 80, true);
+  return { left: l.canvas, right: r.canvas };
+}
 function spread(i) {
   if (i === -1) return { left: endIndex(0), right: endIndex(1) };
   if (i === 1) return beforeStreetsSpread();
+  if (i === 2) return budgetSpread();
   return { left: dock, right: scissors() };
 }
 function pages() {
@@ -1302,6 +1380,10 @@ Promise.all([
     if (location.hash === "#contents") count.click();
     else if (location.hash === "#before-the-streets") {
       entry = 1;
+      pages();
+      move(1, narrow ? -1 : 0);
+    } else if (location.hash === "#one-dollar-plus") {
+      entry = 2;
       pages();
       move(1, narrow ? -1 : 0);
     }

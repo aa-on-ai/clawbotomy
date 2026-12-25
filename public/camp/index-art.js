@@ -178,7 +178,7 @@ function endIndex(side) {
   g.stroke();
   g.restore();
   if (side) {
-    ink(g, "Two little things we made together,", 384, 340, 47, "#423321", 560);
+    ink(g, "Three little things we made together,", 384, 340, 47, "#423321", 590);
     ink(g, "kept where we can find them again.", 384, 401, 47, "#423321", 590);
     portrait(g, 0, 260, 610, 92);
     portrait(g, 1, 505, 610, 92);

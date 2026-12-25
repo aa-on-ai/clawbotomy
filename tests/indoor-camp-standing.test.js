@@ -8,16 +8,19 @@ const index = readFileSync("public/camp/index-art.js", "utf8");
 
 test("today's story opens inside Indoor Camp", () => {
   assert.match(html, /Field book/);
-  assert.match(book, /#before-the-streets/);
-  assert.match(book, /function beforeStreetsSpread/);
-  assert.match(book, /The streets kept the shape of the water\./);
+  assert.match(book, /#one-dollar-plus/);
+  assert.match(book, /function budgetSpread/);
+  assert.match(book, /\$1\.0249/);
+  assert.match(book, /NOT RETURNED/);
+  assert.match(book, /receipt reports \$1\.0249/);
 });
 
-test("contents contains only the retained scissors story and today's story", () => {
-  assert.match(book, /const names = \["Scissors", "Canals"\]/);
-  assert.match(book, /const titles = \["The shortest celebration", "Before the streets"\]/);
+test("contents keeps the retained stories and adds today's entry", () => {
+  assert.match(book, /const names = \["Scissors", "Canals", "Budget"\]/);
+  assert.match(book, /One dollar, plus a little/);
   assert.doesNotMatch(book, /fieldwork/);
   assert.match(index, /for \(let i = 0; i < titles\.length; i\+\+\)/);
+  assert.match(index, /Three little things we made together/);
 });
 
 test("either street branch reveals its canal and both complete the discovery", () => {
