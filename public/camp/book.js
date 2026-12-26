@@ -40,7 +40,7 @@ function grain(g, w, h, amount) {
 const boardScale = 1.035,
   boardTop = -16;
 const medallion = { x: 413, y: 555, radius: 246, stitch: 14 };
-function cover() {
+function cover(reverse = false) {
   const g = surface();
   box(g, 0, 0, W, H, 24, "#214a40");
   g.clip();
@@ -51,6 +51,10 @@ function cover() {
     g.fillRect(i, 0, 1, H);
   }
   grain(g, W, H, 28);
+  if (reverse) {
+    g.translate(W, 0);
+    g.scale(-1, 1);
+  }
   tint(g, 0, 0, 82, H, [
     "#081d1a",
     "#ffffff18",
@@ -65,6 +69,16 @@ function cover() {
   g.beginPath();
   g.roundRect(84, 26, 658, 972, 18);
   g.stroke();
+  if (reverse) {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.textAlign = "center";
+    g.fillStyle = "#e6b879";
+    g.font = "600 46px Caveat";
+    g.fillText("Indoor camp", W - medallion.x, 886);
+    g.fillStyle = "#f59753";
+    g.fillRect(W - medallion.x - 53, 919, 106, 3);
+    return g.canvas;
+  }
   g.translate(medallion.x, 0);
   g.fillStyle = "#ffe3ac";
   g.textAlign = "center";
@@ -132,6 +146,7 @@ let lining,
   height,
   narrow,
   ready = false;
+let rear = false, rearFace;
 let turn = 0,
   focus = 0,
   zoom = 0,
@@ -225,6 +240,17 @@ function award() {
 }
 function controls() {
   clearTargets();
+  if (!turn && rear) {
+    canvas.dataset.state = "back-cover";
+    canvas.setAttribute("aria-label", "Back cover. Open the last page.");
+    act.hidden = view.hidden = true;
+    back.hidden = false;
+    back.textContent = "← Last page";
+    count.textContent = "Contents";
+    count.setAttribute("aria-label", "Contents");
+    corner(-1, -W);
+    return;
+  }
   act.hidden = false;
   count.setAttribute("aria-label", "Contents");
   if (turn && entry === -1) {
@@ -244,7 +270,7 @@ function controls() {
     : focus === -1
       ? entry ? "Next →" : "Play →"
       : entry === last
-        ? "Cover →"
+        ? "Back cover →"
         : "Next →";
   canvas.dataset.state = !turn ? "closed" : entry ? names[entry] : mode;
   if (!ready || busy || drag) return;
@@ -483,17 +509,7 @@ function reward() {
   });
   ctx.restore();
 }
-function draw() {
-  const r = canvas.width / width;
-  ctx.setTransform(r, 0, 0, r, 0, 0);
-  ctx.clearRect(0, 0, width, height);
-  const single = Math.min(width / 1010, height / 1230, 1.15),
-    both = Math.min(width / 1860, height / 1230, 1.15);
-  scale = single + (both - single) * turn * (1 - zoom);
-  spine = width / 2 - scale * (395 * (1 - turn) + focus * 390 * turn);
-  topY = height / 2 - 526 * scale;
-  ctx.translate(spine, topY);
-  ctx.scale(scale, scale);
+function drawFront() {
   stack(1, 1);
   ctx.drawImage(flip && flip.dir > 0 ? flip.to.right : right, 0, 0);
   // Paint the resting leaves first. On each side of the hinge the nearest
@@ -557,8 +573,30 @@ function draw() {
     reward();
     ctx.restore();
   }
+}
+function draw() {
+  const r = canvas.width / width;
+  ctx.setTransform(r, 0, 0, r, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  const single = Math.min(width / 1010, height / 1230, 1.15),
+    both = Math.min(width / 1860, height / 1230, 1.15);
+  scale = single + (both - single) * turn * (1 - zoom);
+  spine = width / 2 - scale * ((rear ? -395 : 395) * (1 - turn) + focus * 390 * turn);
+  topY = height / 2 - 526 * scale;
+  ctx.translate(spine, topY);
+  ctx.scale(scale, scale);
+  if (rear) {
+    stack(-1, 1);
+    ctx.drawImage(left, -W, 0);
+    ctx.save();
+    ctx.translate(0, boardTop * (1 - turn));
+    const size = 1 + (boardScale - 1) * (1 - turn);
+    ctx.scale(size, size);
+    leaf(1 - turn, right, rearFace, true);
+    ctx.restore();
+  } else drawFront();
   if (!busy && !flip && !drag && (!turn || entry !== -1)) {
-    for (const d of turn ? [-1, 1] : [1]) {
+    for (const d of turn ? [-1, 1] : [rear ? -1 : 1]) {
       ctx.save();
       ctx.scale(d, 1);
       ctx.translate(768, 1024);
@@ -743,6 +781,7 @@ function move(to, side = 0) {
     else {
       busy = false;
       turn = to;
+      if (turn === 1) rear = false;
       focus = side;
       zoom = Math.abs(side);
       if (!narrow) focus = zoom = 0;
@@ -1352,6 +1391,7 @@ function settle(commit, preferred) {
 }
 function jump(i) {
   if (!turn) {
+    rear = false;
     entry = i;
     pages();
     move(1, narrow ? -1 : 0);
@@ -1365,13 +1405,17 @@ function jump(i) {
 function navigate(d) {
   if (!ready || busy || drag) return;
   if (!turn) {
-    if (d > 0) jump(0);
+    if (rear && d < 0) move(1, narrow ? 1 : 0);
+    else if (!rear && d > 0) jump(0);
     return;
   }
   if (focus === -d) return move(1, d);
   if (entry === -1) return;
   const dest = entry + d;
-  if (dest < 0 || dest > last) move(0);
+  if (dest > last) {
+    rear = true;
+    move(0);
+  } else if (dest < 0) move(0);
   else jump(dest);
 }
 function next() {
@@ -1395,7 +1439,7 @@ stage.addEventListener("pointermove", (e) => {
   const dx = start.x - e.clientX, dy = start.y - e.clientY;
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
   pendingSwipe = null;
-  if (Math.abs(dx) < 1.4 * Math.abs(dy) || (!turn && dx < 0)) return;
+  if (Math.abs(dx) < 1.4 * Math.abs(dy) || (!turn && (rear ? dx > 0 : dx < 0))) return;
   begin(e, Math.sign(dx), start.x);
 });
 for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
@@ -1405,7 +1449,7 @@ for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
 function begin(e, dir, origin = e.clientX) {
   if (busy || drag || !e.isPrimary || !(e.buttons & 1)) return;
   e.preventDefault();
-  if (!turn && entry) {
+  if (!turn && !rear && entry) {
     entry = 0;
     pages();
   }
@@ -1426,11 +1470,14 @@ function begin(e, dir, origin = e.clientX) {
     if (pan) focus = d.old * (1 - 2 * p);
     else if (!d.from) {
       if (narrow) {
-        focus = -1;
+        focus = rear ? 1 : -1;
         zoom = 1;
       }
       turn = p;
-    } else if (entry + dir < 0 || entry + dir > last) turn = 1 - p;
+    } else if (entry + dir < 0 || entry + dir > last) {
+      rear = dir > 0;
+      turn = 1 - p;
+    }
     else {
       if (!flip) prepare(entry + dir);
       flip.p = p;
@@ -1462,7 +1509,7 @@ function begin(e, dir, origin = e.clientX) {
     else
       move(
         commit ? 1 - d.from : d.from,
-        commit ? (d.from ? 0 : narrow ? -1 : 0) : d.old,
+        commit ? (d.from ? 0 : narrow ? (rear ? 1 : -1) : 0) : d.old,
       );
   }
   if (b === stage) b.onpointermove(e);
@@ -1491,6 +1538,7 @@ Promise.all([
 ])
   .then(() => {
     face = cover();
+    rearFace = cover(true);
     paper = endpaper();
     patch = tab();
     const inside = surface();
