@@ -1380,8 +1380,30 @@ function next() {
 act.onclick = next;
 back.onclick = () => navigate(-1);
 view.onclick = () => move(0);
-function begin(e, dir) {
-  if (busy || drag || !e.isPrimary || e.button !== 0) return;
+// Leave taps on the cover and illustrated objects alone until intent is clear.
+const stage = document.querySelector("#stage");
+let pendingSwipe;
+stage.addEventListener("pointerdown", (e) => {
+  pendingSwipe = null;
+  if (!ready || busy || drag || !e.isPrimary || e.button !== 0) return;
+  if ((turn && entry === -1) || e.target.closest("#pond, .corner")) return;
+  pendingSwipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+stage.addEventListener("pointermove", (e) => {
+  const start = pendingSwipe;
+  if (!start || start.id !== e.pointerId) return;
+  const dx = start.x - e.clientX, dy = start.y - e.clientY;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+  pendingSwipe = null;
+  if (Math.abs(dx) < 1.4 * Math.abs(dy) || (!turn && dx < 0)) return;
+  begin(e, Math.sign(dx), start.x);
+});
+for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
+  stage.addEventListener(type, () => { pendingSwipe = null; });
+}
+
+function begin(e, dir, origin = e.clientX) {
+  if (busy || drag || !e.isPrimary || !(e.buttons & 1)) return;
   e.preventDefault();
   if (!turn && entry) {
     entry = 0;
@@ -1389,16 +1411,20 @@ function begin(e, dir) {
   }
   const b = e.currentTarget;
   b.setPointerCapture(e.pointerId);
-  drag = { dir, x: e.clientX, span: W * scale, from: turn, old: focus };
+  // On a phone, cross the spine before turning the next sheet.
+  const pan = turn && focus === -dir;
+  drag = { dir, x: origin, span: W * scale, from: turn, old: focus };
   b.onpointermove = (ev) => {
-    if (!drag || !ev.isPrimary) return;
+    if (!drag || ev.pointerId !== e.pointerId) return;
     const d = drag,
       delta = (d.x - ev.clientX) * dir;
     if (!d.moved && delta < 6) return;
     d.moved = true;
     hidePond();
     const p = (d.p = clamp(delta / d.span));
-    if (!d.from) {
+    if (reduced.matches) return;
+    if (pan) focus = d.old * (1 - 2 * p);
+    else if (!d.from) {
       if (narrow) {
         focus = -1;
         zoom = 1;
@@ -1425,7 +1451,13 @@ function begin(e, dir) {
       if (!cancel) navigate(dir);
       return;
     }
-    const commit = !cancel && d.p > 0.2;
+    const commit = !cancel && d.p * d.span > Math.min(64, d.span * 0.2);
+    if (reduced.matches) {
+      if (commit) navigate(dir);
+      else controls();
+      return;
+    }
+    if (pan) return move(1, commit ? dir : d.old);
     if (flip) settle(commit);
     else
       move(
@@ -1433,8 +1465,14 @@ function begin(e, dir) {
         commit ? (d.from ? 0 : narrow ? -1 : 0) : d.old,
       );
   }
-  b.onpointerup = () => finish(false);
-  b.onpointercancel = b.onlostpointercapture = () => finish(true);
+  if (b === stage) b.onpointermove(e);
+  b.onpointerup = (ev) => {
+    if (ev.pointerId === e.pointerId) finish(false);
+  };
+  b.onpointercancel = b.onlostpointercapture = (ev) => {
+    // Touch capture transfers from the tapped child to the stage.
+    if (ev.target === b && ev.pointerId === e.pointerId) finish(true);
+  };
 }
 window.addEventListener("keydown", (e) => {
   if (!ready || busy || drag) return;
