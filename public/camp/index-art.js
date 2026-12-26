@@ -16,12 +16,13 @@ const motifs = [
     "wwwwwwwww",
   ],
   [
-    "      r  ",
-    "  rrrro o",
-    " rowooroo",
-    "rokwwwoo ",
-    " rooooroo",
-    "  yyyy  o",
+    " yyy  rrr",
+    " y y  r r",
+    " yyy  rrr",
+    "         ",
+    " ooo  www",
+    " o o  w w",
+    " ooo  www",
   ],
   [
     "  wwww   ",
@@ -178,7 +179,7 @@ function endIndex(side) {
   g.stroke();
   g.restore();
   if (side) {
-    ink(g, "Three little things we made together,", 384, 340, 47, "#423321", 590);
+    ink(g, "Four little things we made together,", 384, 340, 47, "#423321", 590);
     ink(g, "kept where we can find them again.", 384, 401, 47, "#423321", 590);
     portrait(g, 0, 260, 610, 92);
     portrait(g, 1, 505, 610, 92);

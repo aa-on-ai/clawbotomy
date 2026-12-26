@@ -8,6 +8,19 @@ const index = readFileSync("public/camp/index-art.js", "utf8");
 
 test("today's story opens inside Indoor Camp", () => {
   assert.match(html, /Field book/);
+  assert.match(book, /#four-frames/);
+  assert.match(book, /function packetSpread/);
+  assert.match(book, /9\.5 KB REVIEW SLOT/);
+  assert.match(book, /42\.9 KB together/);
+  assert.match(book, /3\.8 KB excerpt/);
+  assert.match(book, /5\.7 kilobyte packet/);
+  assert.match(book, /full spread/);
+  assert.match(book, /contents/);
+  assert.match(book, /phone plot/);
+  assert.match(book, /phone receipt/);
+});
+
+test("the prior budget story remains intact", () => {
   assert.match(book, /#one-dollar-plus/);
   assert.match(book, /function budgetSpread/);
   assert.match(book, /\$1\.0249/);
@@ -16,11 +29,12 @@ test("today's story opens inside Indoor Camp", () => {
 });
 
 test("contents keeps the retained stories and adds today's entry", () => {
-  assert.match(book, /const names = \["Scissors", "Canals", "Budget"\]/);
+  assert.match(book, /const names = \["Scissors", "Canals", "Budget", "Packet"\]/);
   assert.match(book, /One dollar, plus a little/);
+  assert.match(book, /Four frames made it through/);
   assert.doesNotMatch(book, /fieldwork/);
   assert.match(index, /for \(let i = 0; i < titles\.length; i\+\+\)/);
-  assert.match(index, /Three little things we made together/);
+  assert.match(index, /Four little things we made together/);
 });
 
 test("either street branch reveals its canal and both complete the discovery", () => {

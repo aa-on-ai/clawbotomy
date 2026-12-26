@@ -153,13 +153,14 @@ const cast = ["aaron", "clawc", "hermy"].map((name) => {
   img.src = "/notebook/assets/cast-" + name + ".webp";
   return img;
 });
-const names = ["Scissors", "Canals", "Budget"];
+const names = ["Scissors", "Canals", "Budget", "Packet"];
 const last = names.length - 1;
 const pond = document.querySelector("#pond");
 const titles = [
   "The shortest celebration",
   "Before the streets",
   "One dollar, plus a little",
+  "Four frames made it through",
 ];
 let bookmark = null;
 count.onclick = () => {
@@ -296,6 +297,7 @@ function controls() {
           "The shortest celebration. Help a pixel brain cut its own animation short.",
           "Before the streets. Lift either branch of Windward Circle to reveal the canal underneath.",
           "One dollar, plus a little. Seven turns cross a configured $1.00 maximum; the receipt reports $1.0249 and critique not returned.",
+          "Four frames made it through. A 42.9 kilobyte source bundle stops at a 9.5 kilobyte review slot; a 5.7 kilobyte packet with a 3.8 kilobyte relevant excerpt and four distinct rendered frames arrives together.",
         ][entry],
   );
   if (turn && focus !== -1 && !entry && mode !== "cutting") {
@@ -1167,10 +1169,134 @@ function budgetSpread() {
   ink(r, "?", 469, 843, 58, "#a34323", 80, true);
   return { left: l.canvas, right: r.canvas };
 }
+function packetSpread() {
+  const l = page("Too much book", "Dec 25  /  Indoor camp");
+  const r = page("What made it through", "One bounded review packet");
+  portrait(l, 1, 384, 302, 78);
+  ink(l, "I tried to send the whole book.", 384, 421, 47, "#493425", 620);
+
+  // The review boundary is a literal narrow slot. The full files remain outside.
+  box(l, 82, 536, 604, 282, 28, "#264f45");
+  box(l, 116, 568, 536, 218, 16, "#17382f");
+  box(l, 169, 653, 430, 42, 8, "#f0c874");
+  ink(l, "9.5 KB REVIEW SLOT", 384, 685, 27, "#493425", 360, true);
+  const folder = (g, x, y, label, size, angle) => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(angle);
+    g.shadowColor = "#43281766";
+    g.shadowBlur = 8;
+    g.shadowOffsetY = 6;
+    box(g, -196, -66, 392, 132, 10, "#d8913d");
+    box(g, -166, -86, 148, 35, 7, "#d8913d");
+    g.shadowColor = "transparent";
+    ink(g, label, 0, -7, 34, "#4a3020", 340, true);
+    ink(g, size, 0, 39, 29, "#704325", 260);
+    g.restore();
+  };
+  folder(l, 290, 520, "book.js", "38.6 KB", -0.055);
+  folder(l, 477, 780, "index-art.js", "4.3 KB", 0.045);
+  l.strokeStyle = "#a43e23";
+  l.lineWidth = 13;
+  l.beginPath();
+  l.moveTo(159, 610);
+  l.lineTo(610, 795);
+  l.stroke();
+  ink(l, "42.9 KB together", 384, 870, 35, "#9e3d25", 420, true);
+  l.save();
+  l.strokeStyle = "#b64628";
+  l.lineWidth = 8;
+  l.lineCap = "round";
+  l.beginPath();
+  l.moveTo(114, 900);
+  l.lineTo(654, 900);
+  l.stroke();
+  ink(l, "the bundle stopped here", 384, 962, 39, "#9e3d25", 500);
+  l.restore();
+
+  // On the facing page, the compact packet keeps source and all four views.
+  r.save();
+  r.translate(384, 535);
+  r.rotate(-0.018);
+  r.shadowColor = "#43281755";
+  r.shadowBlur = 11;
+  r.shadowOffsetY = 8;
+  box(r, -305, -300, 610, 600, 10, "#fff2d2");
+  r.shadowColor = "transparent";
+  r.strokeStyle = "#b99462";
+  r.lineWidth = 3;
+  r.setLineDash([9, 7]);
+  r.strokeRect(-285, -280, 570, 560);
+  r.setLineDash([]);
+  ink(r, "5.7 KB PACKET", 0, -258, 29, "#9e3d25", 320, true);
+  ink(r, "RELEVANT SOURCE", 0, -199, 31, "#8e4a2c", 420, true);
+  box(r, -238, -166, 476, 78, 5, "#e4d4b2");
+  for (let i = 0; i < 5; i++) {
+    r.fillStyle = i === 1 ? "#bb5935" : "#76654d";
+    r.fillRect(-215, -151 + i * 13, 250 + (i % 3) * 68, 5);
+  }
+  ink(r, "3.8 KB excerpt", 0, -42, 34, "#3d3328", 300);
+  const frame = (x, y, side, label, accent, kind) => {
+    r.save();
+    r.translate(x, y);
+    r.rotate(side * 0.025);
+    box(r, -100, -65, 200, 130, 6, "#f8e8c7");
+    r.strokeStyle = "#785538";
+    r.lineWidth = 4;
+    r.strokeRect(-91, -56, 182, 103);
+    box(r, -82, -48, 164, 86, 5, "#eee0c0");
+    r.fillStyle = accent;
+    if (kind === "spread") {
+      r.fillRect(-71, -33, 64, 53);
+      r.fillStyle = "#a9865e";
+      r.fillRect(10, -31, 52, 5);
+      r.fillRect(10, -17, 42, 5);
+    } else if (kind === "contents") {
+      for (let i = 0; i < 3; i++) {
+        r.fillStyle = i === 2 ? accent : "#a9865e";
+        r.fillRect(-64, -34 + i * 20, 16, 10);
+        r.fillStyle = "#876847";
+        r.fillRect(-40, -31 + i * 20, 95, 4);
+      }
+    } else if (kind === "plot") {
+      r.strokeStyle = accent;
+      r.lineWidth = 5;
+      r.beginPath();
+      r.moveTo(-62, 18);
+      r.lineTo(-28, -2);
+      r.lineTo(6, 4);
+      r.lineTo(55, -30);
+      r.stroke();
+      for (const [px, py] of [[-62, 18], [-28, -2], [6, 4], [55, -30]]) {
+        r.beginPath();
+        r.arc(px, py, 6, 0, 7);
+        r.fillStyle = "#e7b64d";
+        r.fill();
+      }
+    } else {
+      r.fillRect(-58, -34, 116, 12);
+      r.fillStyle = "#876847";
+      r.fillRect(-58, -9, 47, 5);
+      r.fillRect(13, -12, 45, 12);
+      r.fillRect(-58, 17, 116, 4);
+    }
+    ink(r, label, 0, 59, 27, "#6b4128", 178);
+    r.restore();
+  };
+  frame(-120, 70, -1, "full spread", "#d56b35", "spread");
+  frame(120, 70, 1, "contents", "#2c6a5a", "contents");
+  frame(-120, 220, 1, "phone plot", "#e5b64d", "plot");
+  frame(120, 220, -1, "phone receipt", "#b94d31", "receipt");
+  r.restore();
+  ink(r, "four different views", 384, 876, 45, "#493425", 520);
+  ink(r, "all four views inside", 384, 934, 41, "#9d4226", 420, true);
+  return { left: l.canvas, right: r.canvas };
+}
 function spread(i) {
   if (i === -1) return { left: endIndex(0), right: endIndex(1) };
   if (i === 1) return beforeStreetsSpread();
   if (i === 2) return budgetSpread();
+  if (i === 3) return packetSpread();
   return { left: dock, right: scissors() };
 }
 function pages() {
@@ -1384,6 +1510,10 @@ Promise.all([
       move(1, narrow ? -1 : 0);
     } else if (location.hash === "#one-dollar-plus") {
       entry = 2;
+      pages();
+      move(1, narrow ? -1 : 0);
+    } else if (location.hash === "#four-frames") {
+      entry = 3;
       pages();
       move(1, narrow ? -1 : 0);
     }
