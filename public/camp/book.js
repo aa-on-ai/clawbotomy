@@ -264,8 +264,9 @@ function controls() {
     !turn || (!entry && focus !== 1) || (entry === last && focus !== -1);
   count.disabled = !ready;
   count.textContent = turn
-    ? "Contents   " + (entry + 1) + " / " + names.length
+    ? "Contents   Story " + (entry + 1) + " of " + names.length
     : "Contents";
+  count.setAttribute("aria-label", count.textContent);
   act.textContent = !turn
     ? "Open field book"
     : focus === -1
