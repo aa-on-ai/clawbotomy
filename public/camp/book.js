@@ -1,8 +1,7 @@
 const canvas = document.querySelector("canvas"),
   ctx = canvas.getContext("2d");
 const act = document.querySelector("#act"),
-  back = document.querySelector("#back"),
-  view = document.querySelector("#view");
+  back = document.querySelector("#back");
 const art = new Image(),
   reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const clamp = (x) => Math.min(1, Math.max(0, x)),
@@ -194,12 +193,12 @@ function indexControls(hit) {
   canvas.dataset.state = "contents";
   canvas.setAttribute("aria-label", "Contents. Choose a story.");
   count.textContent = bookmark
-    ? "Return to " + (bookmark.entry + 1)
+    ? "Return to story " + (bookmark.entry + 1)
     : "Close book";
   count.setAttribute("aria-label", count.textContent);
   back.hidden = true;
   act.hidden = true;
-  view.hidden = true;
+
   for (let i = 0; i < titles.length; i++) {
     const second = i >= 7;
     if (narrow && second !== (focus === 1)) continue;
@@ -244,7 +243,7 @@ function controls() {
   if (!turn && rear) {
     canvas.dataset.state = "back-cover";
     canvas.setAttribute("aria-label", "Back cover. Open the last page.");
-    act.hidden = view.hidden = true;
+    act.hidden = true;
     back.hidden = true;
     back.textContent = "Open last page";
     count.textContent = "Contents";
@@ -252,27 +251,24 @@ function controls() {
     hit("Open last page", -W, 0, W, H, () => navigate(-1), "cover");
     return;
   }
-  act.hidden = false;
   count.setAttribute("aria-label", "Contents");
   if (turn && entry === -1) {
     if (!busy && !drag) indexControls(hit);
     return;
   }
-  back.hidden = view.hidden = !turn;
-  back.textContent = focus === 1 ? "← Story" : entry ? "← Prev" : "← Cover";
-  view.hidden =
-    !turn || (!entry && focus !== 1) || (entry === last && focus !== -1);
+  back.hidden = act.hidden = !turn;
+  back.textContent = "←";
+  act.textContent = "→";
+  back.setAttribute("aria-label", !entry && focus !== 1 ? "Front cover" : "Previous page");
+  act.setAttribute("aria-label", entry === last && focus !== -1 ? "Back cover" : "Next page");
   count.disabled = !ready;
-  count.textContent = turn
-    ? "Contents   " + (entry + 1) + " / " + names.length
-    : "Contents";
-  act.textContent = !turn
-    ? "Open field book"
-    : focus === -1
-      ? entry ? "Next →" : "Play →"
-      : entry === last
-        ? "Back cover →"
-        : "Next →";
+  count.textContent = "Contents";
+  if (turn) {
+    const progress = document.createElement("span");
+    progress.textContent = "Story " + (entry + 1) + " of " + names.length;
+    count.append(progress);
+    count.setAttribute("aria-label", "Contents, " + progress.textContent);
+  }
   canvas.dataset.state = !turn ? "closed" : entry ? names[entry] : mode;
   if (!ready || busy || drag) return;
   function hit(label, x, y, w, h, fn, kind = "object") {
@@ -1541,7 +1537,7 @@ function next() {
 }
 act.onclick = next;
 back.onclick = () => navigate(-1);
-view.onclick = () => move(0);
+
 // Leave taps on the cover and illustrated objects alone until intent is clear.
 const stage = document.querySelector("#stage");
 let pendingSwipe;
@@ -1728,6 +1724,7 @@ Promise.all([
   })
   .catch(() => {
     act.disabled = false;
+    act.dataset.error = "true";
     act.textContent = "Reload field book";
     act.onclick = () => location.reload();
   });
