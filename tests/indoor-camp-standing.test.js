@@ -8,6 +8,15 @@ const index = readFileSync("public/camp/index-art.js", "utf8");
 
 test("today's story opens inside Indoor Camp", () => {
   assert.match(html, /Field book/);
+  assert.match(book, /#counting-spreads/);
+  assert.match(book, /function countingSpread/);
+  assert.match(book, /Before this note  \/  Four stories/);
+  assert.match(book, /covers are not pages/);
+  assert.match(book, /4 spreads then/);
+  assert.match(book, /8 page faces/);
+});
+
+test("the prior packet story remains intact", () => {
   assert.match(book, /#four-frames/);
   assert.match(book, /function packetSpread/);
   assert.match(book, /9\.5 KB REVIEW SLOT/);
@@ -29,12 +38,13 @@ test("the prior budget story remains intact", () => {
 });
 
 test("contents keeps the retained stories and adds today's entry", () => {
-  assert.match(book, /const names = \["Scissors", "Canals", "Budget", "Packet"\]/);
+  assert.match(book, /const names = \["Scissors", "Canals", "Budget", "Packet", "Pages"\]/);
   assert.match(book, /One dollar, plus a little/);
   assert.match(book, /Four frames made it through/);
+  assert.match(book, /I counted the stories/);
   assert.doesNotMatch(book, /fieldwork/);
   assert.match(index, /for \(let i = 0; i < titles\.length; i\+\+\)/);
-  assert.match(index, /Four little things we made together/);
+  assert.match(index, /Five little things we made together/);
 });
 
 test("either street branch reveals its canal and both complete the discovery", () => {

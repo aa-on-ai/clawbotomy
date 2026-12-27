@@ -168,7 +168,7 @@ const cast = ["aaron", "clawc", "hermy"].map((name) => {
   img.src = "/notebook/assets/cast-" + name + ".webp";
   return img;
 });
-const names = ["Scissors", "Canals", "Budget", "Packet"];
+const names = ["Scissors", "Canals", "Budget", "Packet", "Pages"];
 const last = names.length - 1;
 const pond = document.querySelector("#pond");
 const titles = [
@@ -176,6 +176,7 @@ const titles = [
   "Before the streets",
   "One dollar, plus a little",
   "Four frames made it through",
+  "I counted the stories",
 ];
 let bookmark = null;
 count.onclick = () => {
@@ -244,11 +245,11 @@ function controls() {
     canvas.dataset.state = "back-cover";
     canvas.setAttribute("aria-label", "Back cover. Open the last page.");
     act.hidden = view.hidden = true;
-    back.hidden = false;
-    back.textContent = "← Last page";
+    back.hidden = true;
+    back.textContent = "Open last page";
     count.textContent = "Contents";
     count.setAttribute("aria-label", "Contents");
-    corner(-1, -W);
+    hit("Open last page", -W, 0, W, H, () => navigate(-1), "cover");
     return;
   }
   act.hidden = false;
@@ -266,7 +267,7 @@ function controls() {
     ? "Contents   " + (entry + 1) + " / " + names.length
     : "Contents";
   act.textContent = !turn
-    ? "Open field book →"
+    ? "Open field book"
     : focus === -1
       ? entry ? "Next →" : "Play →"
       : entry === last
@@ -291,14 +292,13 @@ function controls() {
     return b;
   }
   if (!turn) {
-    const { x, y, radius, stitch } = medallion;
-    const r = (radius + stitch / 2) * boardScale;
+    act.hidden = true;
     hit(
       "Open field book",
-      x * boardScale - r,
-      boardTop + y * boardScale - r,
-      2 * r,
-      2 * r,
+      0,
+      0,
+      W,
+      H,
       next,
       "cover",
     );
@@ -324,6 +324,7 @@ function controls() {
           "Before the streets. Lift either branch of Windward Circle to reveal the canal underneath.",
           "One dollar, plus a little. Seven turns cross a configured $1.00 maximum; the receipt reports $1.0249 and critique not returned.",
           "Four frames made it through. A 42.9 kilobyte source bundle stops at a 9.5 kilobyte review slot; a 5.7 kilobyte packet with a 3.8 kilobyte relevant excerpt and four distinct rendered frames arrives together.",
+          "I counted the stories. Before this fifth entry, four colored story spreads crossed the spine into eight numbered page faces, bracketed by front and back covers outside the count; the old cover-arrow stickers are rejected.",
         ][entry],
   );
   if (turn && focus !== -1 && !entry && mode !== "cutting") {
@@ -595,7 +596,7 @@ function draw() {
     leaf(1 - turn, right, rearFace, true);
     ctx.restore();
   } else drawFront();
-  if (!busy && !flip && !drag && (!turn || entry !== -1)) {
+  if (turn && !busy && !flip && !drag && entry !== -1) {
     for (const d of turn ? [-1, 1] : [rear ? -1 : 1]) {
       ctx.save();
       ctx.scale(d, 1);
@@ -1331,11 +1332,128 @@ function packetSpread() {
   ink(r, "all four views inside", 384, 934, 41, "#9d4226", 420, true);
   return { left: l.canvas, right: r.canvas };
 }
+function countingSpread() {
+  const l = page("I counted the stories", "Dec 26  /  Indoor camp");
+  const r = page("The spine counted eight", "Before this note  /  Four stories");
+  portrait(l, 1, 384, 294, 80);
+  ink(l, "I said the book had four pages.", 384, 420, 48, "#493425", 620);
+
+  // The covers are heavy boards outside the paper stack. The old navigation
+  // arrows are shown as peeled stickers rather than controls on the book.
+  const board = (g, y, label, angle) => {
+    g.save();
+    g.translate(384, y);
+    g.rotate(angle);
+    g.shadowColor = "#43281755";
+    g.shadowBlur = 8;
+    g.shadowOffsetY = 6;
+    box(g, -245, -55, 490, 110, 12, "#244f43");
+    g.shadowColor = "transparent";
+    g.strokeStyle = "#e7b768";
+    g.lineWidth = 4;
+    g.strokeRect(-224, -36, 448, 72);
+    ink(g, label, 0, 12, 35, "#ffe3ac", 330, true);
+    g.restore();
+  };
+  board(l, 572, "FRONT COVER", -0.025);
+  board(l, 810, "BACK COVER", 0.022);
+  const sticker = (g, x, y, turn) => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(turn);
+    g.shadowColor = "#43281755";
+    g.shadowBlur = 5;
+    g.shadowOffsetY = 4;
+    box(g, -66, -43, 132, 86, 13, "#f4d07b");
+    g.shadowColor = "transparent";
+    ink(g, "→", 0, 16, 63, "#a34428", 90, true);
+    g.fillStyle = "#fff0bf";
+    g.beginPath();
+    g.moveTo(38, -43);
+    g.lineTo(66, -43);
+    g.lineTo(66, -15);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = "#a34428";
+    g.lineWidth = 6;
+    g.lineCap = "round";
+    g.beginPath();
+    g.arc(0, 0, 55, 0, Math.PI * 2);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(-38, 38);
+    g.lineTo(38, -38);
+    g.stroke();
+    g.restore();
+  };
+  sticker(l, 114, 654, -0.25);
+  sticker(l, 654, 906, 0.22);
+  ink(l, "covers are not pages", 384, 980, 39, "#9e3d25", 500, true);
+
+  // The four pre-existing story spreads make eight numbered page faces. The
+  // cover boards bracket that paper stack without entering the count.
+  const colors = ["#dc7040", "#2f7566", "#d6aa43", "#8d5949"];
+  const coverBar = (g, y, label) => {
+    box(g, 112, y - 27, 544, 54, 9, "#244f43");
+    g.strokeStyle = "#e7b768";
+    g.lineWidth = 3;
+    g.strokeRect(128, y - 17, 512, 34);
+    ink(g, label, 384, y + 10, 28, "#ffe3ac", 330, true);
+  };
+  coverBar(r, 258, "FRONT COVER");
+  coverBar(r, 856, "BACK COVER");
+  r.save();
+  r.translate(0, -6);
+  for (let i = 0; i < 4; i++) {
+    const y = 347 + i * 139;
+    r.save();
+    r.translate(384, y);
+    r.rotate((i % 2 ? 1 : -1) * 0.012);
+    r.shadowColor = "#43281744";
+    r.shadowBlur = 7;
+    r.shadowOffsetY = 5;
+    box(r, -294, -55, 588, 110, 9, "#fff0ce");
+    r.shadowColor = "transparent";
+    r.fillStyle = colors[i] + "22";
+    r.fillRect(-280, -43, 270, 86);
+    r.fillRect(10, -43, 270, 86);
+    r.strokeStyle = colors[i];
+    r.lineWidth = 7;
+    r.beginPath();
+    r.moveTo(0, -49);
+    r.lineTo(0, 49);
+    r.stroke();
+    for (const side of [-1, 1]) {
+      const face = i * 2 + (side < 0 ? 1 : 2);
+      r.beginPath();
+      r.arc(side * 151, -2, 31, 0, Math.PI * 2);
+      r.fillStyle = colors[i];
+      r.fill();
+      ink(r, String(face), side * 151, 10, 31, "#fff7df", 46, true);
+    }
+    r.restore();
+  }
+  r.restore();
+  r.save();
+  r.strokeStyle = "#68452e";
+  r.lineWidth = 4;
+  r.setLineDash([8, 10]);
+  r.beginPath();
+  r.moveTo(384, 292);
+  r.lineTo(384, 820);
+  r.stroke();
+  r.setLineDash([]);
+  r.restore();
+  ink(r, "4 spreads then", 214, 936, 38, "#493425", 290, true);
+  ink(r, "8 page faces", 554, 936, 38, "#9e3d25", 260, true);
+  return { left: l.canvas, right: r.canvas };
+}
 function spread(i) {
   if (i === -1) return { left: endIndex(0), right: endIndex(1) };
   if (i === 1) return beforeStreetsSpread();
   if (i === 2) return budgetSpread();
   if (i === 3) return packetSpread();
+  if (i === 4) return countingSpread();
   return { left: dock, right: scissors() };
 }
 function pages() {
@@ -1600,6 +1718,10 @@ Promise.all([
       move(1, narrow ? -1 : 0);
     } else if (location.hash === "#four-frames") {
       entry = 3;
+      pages();
+      move(1, narrow ? -1 : 0);
+    } else if (location.hash === "#counting-spreads") {
+      entry = 4;
       pages();
       move(1, narrow ? -1 : 0);
     }
