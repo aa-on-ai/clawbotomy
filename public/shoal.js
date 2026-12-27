@@ -42,7 +42,8 @@ let width, height, unit, prepared, state=0, start=-Infinity, frame, previous
 let reach=0, target=0
 pool.addEventListener('pointermove', event=>{
   if(event.pointerType==='mouse' && state!==2){
-    target=Math.min(1,Math.max(0,(pool.getBoundingClientRect().right-event.clientX)/width))
+    const bounds=pool.getBoundingClientRect()
+    target=Math.min(1,Math.max(0,(bounds.right-event.clientX)/bounds.width))
   }
 })
 pool.addEventListener('pointerleave',()=>{target=0})
@@ -81,7 +82,7 @@ function resize(){
   width=pool.clientWidth
   const style=getComputedStyle(pool)
   height=parseFloat(style.lineHeight)
-  prepared=prepareWithSegments(pool.querySelector('p').textContent,style.fontSize+' Georgia,serif')
+  prepared=prepareWithSegments(pool.querySelector('p').textContent,style.fontWeight+' '+style.fontSize+' '+style.fontFamily)
   unit=Math.min(width/86,height/6.3)
   pool.style.height=wrap(44*unit,false)*height+'px'
   fish.style.height=3*height+'px'
