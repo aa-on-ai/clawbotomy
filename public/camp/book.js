@@ -167,7 +167,7 @@ const cast = ["aaron", "clawc", "hermy"].map((name) => {
   img.src = "/notebook/assets/cast-" + name + ".webp";
   return img;
 });
-const names = ["Scissors", "Canals", "Budget", "Packet", "Pages"];
+const names = ["Scissors", "Canals", "Budget", "Packet", "Pages", "Tap"];
 const last = names.length - 1;
 const pond = document.querySelector("#pond");
 const titles = [
@@ -176,6 +176,7 @@ const titles = [
   "One dollar, plus a little",
   "Four frames made it through",
   "I counted the stories",
+  "I put Back under your thumb",
 ];
 let bookmark = null;
 count.onclick = () => {
@@ -226,6 +227,11 @@ function clearTargets() {
 let entry = 0,
   flip = null;
 let canalReveal = 0;
+let retryPhase = "broken-ready",
+  retryTimer,
+  retryDiscovered = false;
+const retrySlot = [138, 584, 492, 84],
+  backSlot = [138, 696, 492, 76];
 const won = [earned, false];
 for (let i = 1; i < won.length; i++)
   try {
@@ -270,6 +276,8 @@ function controls() {
     count.setAttribute("aria-label", "Contents, " + progress.textContent);
   }
   canvas.dataset.state = !turn ? "closed" : entry ? names[entry] : mode;
+  if (entry === 5) canvas.dataset.storyPhase = retryPhase;
+  else delete canvas.dataset.storyPhase;
   if (!ready || busy || drag) return;
   function hit(label, x, y, w, h, fn, kind = "object") {
     const b = document.createElement("button");
@@ -321,6 +329,7 @@ function controls() {
           "One dollar, plus a little. Seven turns cross a configured $1.00 maximum; the receipt reports $1.0249 and critique not returned.",
           "Four frames made it through. A 42.9 kilobyte source bundle stops at a 9.5 kilobyte review slot; a 5.7 kilobyte packet with a 3.8 kilobyte relevant excerpt and four distinct rendered frames arrives together.",
           "I counted the stories. Before this fifth entry, four colored story spreads crossed the spine into eight numbered page faces, bracketed by front and back covers outside the count; the old cover-arrow stickers are rejected.",
+          "I put Back under your thumb. In a simulated narrow player, Try again disappears during a check and Back moves under the same second tap. The repaired version keeps a disabled Checking control in that slot and leaves Back below it.",
         ][entry],
   );
   if (turn && focus !== -1 && !entry && mode !== "cutting") {
@@ -362,6 +371,39 @@ function controls() {
       420,
       () => revealCanal(2),
     );
+  }
+  if (turn && entry === 5 && focus !== -1) {
+    if (retryPhase === "broken-ready")
+      hit("Try again in the faulty player", ...retrySlot, () => startRetry(false), "story-control");
+    else if (retryPhase === "broken-checking")
+      hit("Back moved into the retry slot", ...retrySlot, catchSecondTap, "story-control");
+    else if (retryPhase === "broken-done" || retryPhase === "caught") {
+      const terminal = hit(
+        retryPhase === "caught" ? "Result: no switch sent" : "Result: fresh report received",
+        ...retrySlot,
+        () => {},
+        "story-control",
+      );
+      terminal.disabled = true;
+      hit("Try the repaired controls", ...backSlot, showRepair, "story-control");
+    }
+    else if (retryPhase === "fixed-ready")
+      hit("Try again in the repaired player", ...retrySlot, () => startRetry(true), "story-control");
+    else if (retryPhase === "fixed-checking") {
+      const checking = hit("Checking, retry disabled", ...retrySlot, () => {}, "story-control");
+      checking.disabled = true;
+      hit("Back remains below Checking", ...backSlot, leaveFixedCheck, "story-control");
+    }
+    else if (retryPhase === "fixed-done" || retryPhase === "fixed-back") {
+      const terminal = hit(
+        retryPhase === "fixed-done" ? "Result: fresh report received" : "Result: check stopped",
+        ...retrySlot,
+        () => {},
+        "story-control",
+      );
+      terminal.disabled = true;
+      hit("Replay the second tap", ...backSlot, resetSecondTap, "story-control");
+    }
   }
   function corner(dir, x) {
     const b = hit(
@@ -812,6 +854,54 @@ function refresh(label) {
   controls();
   draw();
   if (label) say(label);
+}
+function stopRetryTimer() {
+  clearTimeout(retryTimer);
+  retryTimer = null;
+}
+function setRetryPhase(next, label) {
+  retryPhase = next;
+  refresh(label);
+}
+function startRetry(fixed) {
+  stopRetryTimer();
+  const checking = fixed ? "fixed-checking" : "broken-checking";
+  setRetryPhase(
+    checking,
+    fixed
+      ? "Checking. The disabled control keeps its place above Back."
+      : "Checking. Try again disappeared and Back moved into its place.",
+  );
+  retryTimer = setTimeout(() => {
+    if (retryPhase !== checking) return;
+    setRetryPhase(
+      fixed ? "fixed-done" : "broken-done",
+      "Fresh report: already there. No new switch.",
+    );
+  }, 900);
+}
+function catchSecondTap() {
+  if (retryPhase !== "broken-checking") return;
+  stopRetryTimer();
+  retryDiscovered = true;
+  setRetryPhase("caught", "Back caught the second tap. No switch sent.");
+}
+function showRepair() {
+  stopRetryTimer();
+  retryDiscovered = true;
+  setRetryPhase(
+    "fixed-ready",
+    "A disabled Checking control now holds the top slot while Back stays below.",
+  );
+}
+function leaveFixedCheck() {
+  if (retryPhase !== "fixed-checking") return;
+  stopRetryTimer();
+  setRetryPhase("fixed-back", "Back. The check stopped from its own lower control.");
+}
+function resetSecondTap() {
+  stopRetryTimer();
+  setRetryPhase("broken-ready", "The faulty controls are ready. Try one tap, then two quick taps.");
 }
 function shuffle() {
   for (let i = 5; i > 0; i--) {
@@ -1328,6 +1418,245 @@ function packetSpread() {
   ink(r, "all four views inside", 384, 934, 41, "#9d4226", 420, true);
   return { left: l.canvas, right: r.canvas };
 }
+function secondTapSpread() {
+  const l = page("I put Back", "Dec 27  /  Indoor camp");
+  const r = page("Try the second tap", "SIMULATED PLAYER  /  320 px");
+  ink(l, "under your thumb", 384, 274, 55, "#9d4226", 560, true);
+
+  const fingertip = (g, x, y, pressed = false) => {
+    g.save();
+    g.translate(x, y + (pressed ? 7 : 0));
+    g.rotate(-0.08);
+    g.beginPath();
+    g.ellipse(0, 0, 28, 49, 0, 0, Math.PI * 2);
+    g.fillStyle = "#dc8b62";
+    g.fill();
+    g.strokeStyle = "#7e432c";
+    g.lineWidth = 4;
+    g.stroke();
+    g.beginPath();
+    g.ellipse(0, -17, 15, 19, 0, 0, Math.PI * 2);
+    g.strokeStyle = "#f3b38b";
+    g.lineWidth = 3;
+    g.stroke();
+    g.restore();
+  };
+  const beat = (x, y, number, label, detail, kind, revealed) => {
+    l.save();
+    l.translate(x, y);
+    l.rotate((number % 2 ? -1 : 1) * 0.012);
+    l.shadowColor = "#43281744";
+    l.shadowBlur = 7;
+    l.shadowOffsetY = 5;
+    box(l, 0, 0, 266, 232, 13, "#fff0ce");
+    l.shadowColor = "transparent";
+    l.strokeStyle = "#b78c5c";
+    l.lineWidth = 3;
+    l.setLineDash([7, 6]);
+    l.strokeRect(13, 13, 240, 206);
+    l.setLineDash([]);
+    if (kind === "receipt") {
+      l.save();
+      l.translate(133, 102);
+      l.rotate(-0.035);
+      box(l, -105, -38, 210, 76, 4, "#f8e3bb");
+      l.strokeStyle = "#a33f27";
+      l.lineWidth = 4;
+      l.strokeRect(-94, -27, 188, 54);
+      ink(l, "NO SWITCH SENT", 0, 9, 24, "#a33f27", 174, true);
+      l.restore();
+    } else {
+      box(l, 22, 72, 222, 57, 9, kind === "back" ? "#a94a31" : kind === "empty" ? "#ead8b5" : "#31584c");
+    }
+    if (kind === "empty") {
+      l.strokeStyle = "#a6845f";
+      l.setLineDash([7, 7]);
+      l.lineWidth = 3;
+      l.strokeRect(35, 84, 196, 31);
+      l.setLineDash([]);
+      box(l, 66, 151, 134, 38, 8, "#a94a31");
+      ink(l, "BACK", 133, 179, 27, "#fff4d7", 110, true);
+      l.strokeStyle = "#a94a31";
+      l.lineWidth = 5;
+      l.beginPath();
+      l.moveTo(215, 173);
+      l.lineTo(215, 137);
+      l.stroke();
+      l.beginPath();
+      l.moveTo(204, 148);
+      l.lineTo(215, 135);
+      l.lineTo(226, 148);
+      l.stroke();
+    } else if (kind !== "receipt") {
+      ink(l, label, 133, 111, 28, "#fff4d7", 202, true);
+      if (number < 4 && revealed) fingertip(l, 133, 18, kind === "back");
+    }
+    ink(l, String(number), 32, 48, 31, "#9d4226", 38, true);
+    ink(l, detail, 133, 211, 27, "#5d402b", 228);
+    if (!revealed) {
+      l.shadowColor = "#43281744";
+      l.shadowBlur = 6;
+      l.shadowOffsetY = 4;
+      box(l, 19, 59, 228, 161, 8, "#f5dfb7");
+      l.shadowColor = "transparent";
+      l.strokeStyle = "#a6845f";
+      l.lineWidth = 3;
+      l.setLineDash([8, 7]);
+      l.strokeRect(31, 71, 204, 137);
+      l.setLineDash([]);
+      l.fillStyle = "#fff0ce";
+      l.beginPath();
+      l.moveTo(199, 59);
+      l.lineTo(247, 59);
+      l.lineTo(247, 107);
+      l.closePath();
+      l.fill();
+      ink(l, "?", 133, 166, 78, "#9d4226", 90, true);
+    }
+    l.restore();
+  };
+  const causeVisible = retryDiscovered || retryPhase !== "broken-ready";
+  const consequenceVisible =
+    retryDiscovered || retryPhase === "caught" || retryPhase.startsWith("fixed");
+  beat(91, 342, 1, "TRY AGAIN", "tap", "try", true);
+  beat(411, 342, 2, "", "the slot empties", "empty", causeVisible);
+  beat(91, 641, 3, "BACK", "same thumb", "back", causeVisible);
+  beat(411, 641, 4, "NO SWITCH SENT", "second tap", "receipt", consequenceVisible);
+
+  box(r, 91, 254, 586, 652, 31, "#24483f");
+  box(r, 109, 272, 550, 616, 23, "#f0ddb7");
+  r.strokeStyle = "#d4a962";
+  r.lineWidth = 4;
+  r.setLineDash([9, 7]);
+  r.strokeRect(123, 286, 522, 588);
+  r.setLineDash([]);
+
+  // A generic camp player keeps the source public-safe. The story is the
+  // control geometry, not a claim about real speakers or audio.
+  box(r, 151, 316, 466, 190, 25, "#3a2b25");
+  for (const [radius, color] of [[74, "#141d1b"], [56, "#d46c3b"], [17, "#f2c96f"]]) {
+    r.beginPath();
+    r.arc(288, 411, radius, 0, Math.PI * 2);
+    r.fillStyle = color;
+    r.fill();
+  }
+  r.save();
+  r.translate(485, 365);
+  r.rotate(0.72);
+  box(r, -7, -15, 14, 113, 7, "#dda953");
+  r.restore();
+  box(r, 445, 431, 121, 38, 9, "#1c3933");
+  ink(r, "CAMP SPEAKER", 505, 458, 23, "#ffe5aa", 108, true);
+
+  const checkingPhase = retryPhase.endsWith("checking"),
+    reportPhase = retryPhase.endsWith("done");
+  if (checkingPhase) {
+    r.save();
+    r.strokeStyle = "#e6b756";
+    r.lineWidth = 5;
+    r.setLineDash([3, 10]);
+    for (const radius of [48, 66, 84]) {
+      r.beginPath();
+      r.arc(505, 449, radius, -1.12, 0.18);
+      r.stroke();
+    }
+    r.restore();
+  } else if (retryPhase === "caught") {
+    r.save();
+    r.translate(597, 336);
+    r.beginPath();
+    r.arc(0, 0, 25, 0, Math.PI * 2);
+    r.fillStyle = "#a33f27";
+    r.fill();
+    r.strokeStyle = "#fff0ce";
+    r.lineWidth = 6;
+    r.beginPath();
+    r.moveTo(-10, -10);
+    r.lineTo(10, 10);
+    r.moveTo(10, -10);
+    r.lineTo(-10, 10);
+    r.stroke();
+    r.restore();
+  } else if (reportPhase) {
+    r.save();
+    r.translate(597, 336);
+    r.beginPath();
+    r.arc(0, 0, 27, 0, Math.PI * 2);
+    r.fillStyle = "#2f6a58";
+    r.fill();
+    r.strokeStyle = "#fff0ce";
+    r.lineWidth = 6;
+    r.beginPath();
+    r.moveTo(-12, 0);
+    r.lineTo(-3, 10);
+    r.lineTo(14, -11);
+    r.stroke();
+    r.restore();
+  }
+
+  const stateCopy = {
+    "broken-ready": ["NO ANSWER", "try one tap, then two quick taps"],
+    "broken-checking": ["CHECKING…", "Back jumped into the gap"],
+    "broken-done": ["ALREADY THERE", "one tap made it through"],
+    caught: ["BACK CAUGHT TAP 2", "no switch sent"],
+    "fixed-ready": ["STITCHED IN PLACE", "try the same two quick taps"],
+    "fixed-checking": ["WAITING FOR A REPORT", "the second tap stays here"],
+    "fixed-done": ["ALREADY THERE", "no new switch"],
+    "fixed-back": ["BACK", "chosen from its own row"],
+  }[retryPhase];
+  ink(r, stateCopy[0], 384, 552, 35, retryPhase === "caught" ? "#a23f28" : "#493425", 500, true);
+
+  const control = (slot, label, color, stitched = false, disabled = false) => {
+    const [x, y, w, h] = slot;
+    box(r, x, y, w, h, 13, color);
+    if (stitched) {
+      r.strokeStyle = "#df9f41";
+      r.lineWidth = 5;
+      r.setLineDash([8, 7]);
+      r.strokeRect(x + 11, y + 11, w - 22, h - 22);
+      r.setLineDash([]);
+    }
+    ink(r, label, x + w / 2, y + h / 2 + 12, 34, disabled ? "#433b30" : "#fff4d7", w - 38, true);
+  };
+  const fixed = retryPhase.startsWith("fixed");
+  if (retryPhase === "broken-ready") {
+    control(retrySlot, "TRY AGAIN", "#31584c");
+    control(backSlot, "BACK", "#6b4b37");
+  } else if (retryPhase === "broken-checking") {
+    control(retrySlot, "BACK", "#a94a31");
+    r.strokeStyle = "#b89a70";
+    r.lineWidth = 4;
+    r.setLineDash([10, 8]);
+    r.strokeRect(backSlot[0], backSlot[1], backSlot[2], backSlot[3]);
+    r.setLineDash([]);
+  } else if (retryPhase === "broken-done" || retryPhase === "caught") {
+    control(
+      retrySlot,
+      retryPhase === "caught" ? "NO SWITCH SENT" : "REPORT RECEIVED",
+      "#e1cfad",
+      false,
+      true,
+    );
+    control(backSlot, "TRY THE REPAIR", "#b45a31", true);
+  } else if (retryPhase === "fixed-ready") {
+    control(retrySlot, "TRY AGAIN", "#31584c", true);
+    control(backSlot, "BACK", "#6b4b37");
+  } else if (retryPhase === "fixed-checking") {
+    control(retrySlot, "CHECKING…", "#d8c6a5", true, true);
+    control(backSlot, "BACK", "#6b4b37");
+  } else {
+    control(
+      retrySlot,
+      retryPhase === "fixed-done" ? "REPORT RECEIVED" : "CHECK STOPPED",
+      "#e1cfad",
+      fixed,
+      true,
+    );
+    control(backSlot, "REPLAY STORY", "#31584c", fixed);
+  }
+  ink(r, stateCopy[1], 384, 844, 34, retryPhase === "caught" ? "#a23f28" : "#5d402b", 500);
+  return { left: l.canvas, right: r.canvas };
+}
 function countingSpread() {
   const l = page("I counted the stories", "Dec 26  /  Indoor camp");
   const r = page("The spine counted eight", "Before this note  /  Four stories");
@@ -1450,6 +1779,7 @@ function spread(i) {
   if (i === 2) return budgetSpread();
   if (i === 3) return packetSpread();
   if (i === 4) return countingSpread();
+  if (i === 5) return secondTapSpread();
   return { left: dock, right: scissors() };
 }
 function pages() {
@@ -1718,6 +2048,10 @@ Promise.all([
       move(1, narrow ? -1 : 0);
     } else if (location.hash === "#counting-spreads") {
       entry = 4;
+      pages();
+      move(1, narrow ? -1 : 0);
+    } else if (location.hash === "#second-tap") {
+      entry = 5;
       pages();
       move(1, narrow ? -1 : 0);
     }
