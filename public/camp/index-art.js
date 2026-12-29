@@ -189,15 +189,16 @@ function endIndex(side) {
   }
   for (let i = 0; i < titles.length; i++) {
     const y = rowTop + (i + 0.5) * rowHeight;
-    const current = i === bookmark?.entry;
-    badgeSketch(g, i, 96, y);
+    const id = readingOrder[i];
+    const current = id === bookmark?.entry;
+    badgeSketch(g, id, 96, y);
     g.save();
     g.translate(167, y + 13);
     g.rotate(Math.sin(i * 19.5) * 0.012);
     g.textAlign = "left";
     g.font = "700 43px Caveat";
     g.fillStyle = current ? "#a03b1c" : "#423321";
-    const title = titles[i].replace(/\.$/, "");
+    const title = titles[id].replace(/\.$/, "");
     const w = Math.min(445, g.measureText(title).width);
     g.fillText(title, 0, 0, 445);
     g.fillStyle = "#aa8961";

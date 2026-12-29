@@ -131,9 +131,7 @@ function tab() {
   g.drawImage(art, 967, 567, 314, 314, 0, 0, 220, 220);
   return g.canvas;
 }
-const leaves = [];
-let lining,
-  face,
+let face,
   paper,
   patch,
   left,
@@ -168,7 +166,11 @@ const cast = ["aaron", "clawc", "hermy"].map((name) => {
   return img;
 });
 const names = ["Scissors", "Canals", "Budget", "Packet", "Pages", "Tap"];
-const last = names.length - 1;
+// Story IDs are permanent (art, deep links, patches). Only reading order changes.
+const readingOrder = names.map((_, id) => id).reverse();
+const positionOf = (id) => readingOrder.indexOf(id); // Contents is before story 1.
+const newest = readingOrder[0],
+  oldest = readingOrder.at(-1);
 const pond = document.querySelector("#pond");
 const titles = [
   "The shortest celebration",
@@ -194,25 +196,26 @@ function indexControls(hit) {
   canvas.dataset.state = "contents";
   canvas.setAttribute("aria-label", "Contents. Choose a story.");
   count.textContent = bookmark
-    ? "Return to story " + (bookmark.entry + 1)
+    ? "Return to story " + (positionOf(bookmark.entry) + 1)
     : "Close book";
   count.setAttribute("aria-label", count.textContent);
   back.hidden = true;
   act.hidden = true;
 
   for (let i = 0; i < titles.length; i++) {
+    const id = readingOrder[i];
     const second = i >= 7;
     if (narrow && second !== (focus === 1)) continue;
     const button = hit(
-      titles[i],
+      titles[id],
       (second ? 0 : -W) + 39,
       rowTop + (i % 7) * rowHeight,
       684,
       rowHeight,
-      () => jump(i),
+      () => jump(id),
       "story-link",
     );
-    if (bookmark?.entry === i) button.setAttribute("aria-current", "page");
+    if (bookmark?.entry === id) button.setAttribute("aria-current", "page");
   }
 }
 function hidePond() {
@@ -224,7 +227,7 @@ function clearTargets() {
   hidePond();
 }
 
-let entry = 0,
+let entry = newest,
   flip = null;
 let canalReveal = 0;
 let retryPhase = "broken-ready",
@@ -265,13 +268,13 @@ function controls() {
   back.hidden = act.hidden = !turn;
   back.textContent = "←";
   act.textContent = "→";
-  back.setAttribute("aria-label", !entry && focus !== 1 ? "Front cover" : "Previous page");
-  act.setAttribute("aria-label", entry === last && focus !== -1 ? "Back cover" : "Next page");
+  back.setAttribute("aria-label", entry === newest && focus !== 1 ? "Front cover" : "Previous page");
+  act.setAttribute("aria-label", entry === oldest && focus !== -1 ? "Back cover" : "Next page");
   count.disabled = !ready;
   count.textContent = "Contents";
   if (turn) {
     const progress = document.createElement("span");
-    progress.textContent = "Story " + (entry + 1) + " of " + names.length;
+    progress.textContent = "Story " + (positionOf(entry) + 1) + " of " + names.length;
     count.append(progress);
     count.setAttribute("aria-label", "Contents, " + progress.textContent);
   }
@@ -328,7 +331,7 @@ function controls() {
           "Before the streets. Lift either branch of Windward Circle to reveal the canal underneath.",
           "One dollar, plus a little. Seven turns cross a configured $1.00 maximum; the receipt reports $1.0249 and critique not returned.",
           "Four frames made it through. A 42.9 kilobyte source bundle stops at a 9.5 kilobyte review slot; a 5.7 kilobyte packet with a 3.8 kilobyte relevant excerpt and four distinct rendered frames arrives together.",
-          "I counted the stories. Before this fifth entry, four colored story spreads crossed the spine into eight numbered page faces, bracketed by front and back covers outside the count; the old cover-arrow stickers are rejected.",
+          "I counted the stories. When I wrote this, four colored story spreads crossed the spine into eight numbered page faces, bracketed by front and back covers outside the count; the old cover-arrow stickers are rejected.",
           "I put Back under your thumb. In a simulated narrow player, Try again disappears during a check and Back moves under the same second tap. The repaired version keeps a disabled Checking control in that slot and leaves Back below it.",
         ][entry],
   );
@@ -418,7 +421,7 @@ function controls() {
     b.onpointerdown = (e) => begin(e, dir);
   }
   if (turn && focus !== 1) corner(-1, -768);
-  if (focus !== -1) corner(1, 633);
+  if (turn && focus !== -1) corner(1, 633);
 }
 function resize() {
   const rect = canvas.getBoundingClientRect();
@@ -440,33 +443,21 @@ function resize() {
 }
 // Each flexible sheet follows a curved strip. Its outer edge lags the hinge.
 // Project the strips from above, sampling the reverse side after the fold.
-function leaf(progress, front, reverse, rigid = false) {
+function leaf(progress, front, reverse) {
   const angle = progress * Math.PI,
     lift = Math.sin(angle),
-    n = rigid ? 1 : 48,
+    n = 48,
     step = W / n;
   let x = 0,
     z = 0;
   for (let i = 0; i < n; i++) {
     const a =
-      angle + (rigid ? 0 : 0.55 * lift * Math.cos((Math.PI * (i + 0.5)) / n));
+      angle + 0.55 * lift * Math.cos((Math.PI * (i + 0.5)) / n);
     const nx = x + step * Math.cos(a),
       nz = z + step * Math.sin(a);
     const y = -z * 0.081,
       ny = -nz * 0.081,
       dx = nx - x;
-    if (rigid) {
-      // A single affine projection keeps the rigid cover intact, including its lining.
-      ctx.save();
-      ctx.transform(Math.cos(angle), -lift * 0.081, 0, 1, 0, 0);
-      if (dx < 0) {
-        ctx.translate(W, 0);
-        ctx.scale(-1, 1);
-      }
-      ctx.drawImage(dx < 0 ? reverse : front, 0, 0, W, H);
-      ctx.restore();
-      return;
-    }
     if (Math.abs(dx) > 0.02) {
       ctx.save();
       ctx.transform(dx / step, (ny - y) / step, 0, 1 + z * 0.00015, x, y);
@@ -476,6 +467,9 @@ function leaf(progress, front, reverse, rigid = false) {
         ctx.scale(-1, 1);
       }
       const sx = dx > 0 ? i * step : W - (i + 1) * step;
+      // Clip the free edge in sheet coordinates, including the strip shadows.
+      if (sx < cornerRadius || sx + step > W - cornerRadius)
+        clipPage(-sx, dx > 0 ? 1 : -1);
       ctx.drawImage(img, sx, 0, step, H, -0.32, 0, step + 0.64, H);
       // Grazing light at the free edge, deeper occlusion toward the sewn side.
       const u = i / n;
@@ -483,7 +477,7 @@ function leaf(progress, front, reverse, rigid = false) {
         lift * (0.025 + 0.32 * (1 - u) ** 2 + 0.19 * Math.sin(a) ** 6);
       ctx.fillStyle = "rgba(45,20,3," + shadow + ")";
       ctx.fillRect(0, 0, step, H);
-      if (i === n - 1 && !rigid) {
+      if (i === n - 1) {
         ctx.fillStyle = "#83532899";
         ctx.fillRect(dx > 0 ? step - 2 : 0, 0, 2, H);
       }
@@ -493,30 +487,43 @@ function leaf(progress, front, reverse, rigid = false) {
     z = nz;
   }
 }
-function stack(side, amount) {
-  if (amount <= 0) return;
+const cornerRadius = 22;
+function pageCorners(side) {
+  return side < 0 ? [cornerRadius, 0, 0, cornerRadius] : [0, cornerRadius, cornerRadius, 0];
+}
+function clipPage(x, side) {
+  ctx.beginPath();
+  ctx.roundRect(x, 0, W, H, pageCorners(side));
+  ctx.clip();
+}
+
+// The first and last faces are pasted to the covers. Only the sheets
+// between consecutive spreads can move from one side to the other.
+function drawSide(side, image, sheets) {
   ctx.save();
   ctx.scale(side, 1);
   ctx.shadowColor = "#3a241965";
-  ctx.shadowBlur = 32 * scale;
-  ctx.shadowOffsetY = 22 * scale;
-  box(ctx, -7, -16, 806, 1080, 25, "#14342e");
+  ctx.shadowBlur = 28 * scale;
+  ctx.shadowOffsetY = 18 * scale;
+  box(ctx, -4, boardTop, 801, 1065, 25, "#14342e");
   ctx.shadowColor = "transparent";
-  box(ctx, 0, -14, 796, 1071, 22, "#31564b");
-  for (let i = 10; i > 0; i--) {
-    box(
-      ctx,
-      0,
-      i * 2,
-      766 + i * 1.6,
-      H + i * 0.45,
-      15,
-      i % 2 ? "#a98457" : "#ebd4ae",
-    );
+  box(ctx, 0, boardTop, W * boardScale, H * boardScale, 24, "#31564b");
+  // Keep the paper within the binding as the notebook grows.
+  const thickness = Math.min(3, 16 / Math.max(1, readingOrder.length - 1));
+  for (let i = sheets; i > 0; i--) {
+    const depth = i * thickness;
+    const edge = W + depth * 0.8;
+    box(ctx, 0, depth, edge, H, pageCorners(1), "#ae8054");
+    box(ctx, 0, depth - 1, edge - 0.9, H, pageCorners(1), "#f1d7a8");
   }
-  ctx.drawImage(paper, 0, 0);
+  ctx.restore();
+  ctx.save();
+  const x = side < 0 ? -W : 0;
+  clipPage(x, side);
+  ctx.drawImage(image, x, 0);
   ctx.restore();
 }
+
 function reward() {
   ctx.save();
   ctx.shadowColor = "#33251588";
@@ -548,69 +555,45 @@ function reward() {
   });
   ctx.restore();
 }
-function drawFront() {
-  stack(1, 1);
-  ctx.drawImage(flip && flip.dir > 0 ? flip.to.right : right, 0, 0);
-  // Paint the resting leaves first. On each side of the hinge the nearest
-  // vertical leaf is on top. The cover must occlude every leaf until upright.
-  const board = ease(clamp(turn / 0.7));
-  function coverAtAngle() {
+function drawBook() {
+  // Contents sits at the front and does not add another story sheet.
+  const index = Math.max(0, positionOf(entry));
+  const dest = flip ? Math.max(0, positionOf(flip.dest)) : index;
+  const last = readingOrder.length - 1;
+  // During a turn the lifted sheet belongs to neither resting stack.
+  const leftSheets = Math.min(index, dest);
+  const rightSheets = last - Math.max(index, dest);
+  const leftPage = flip?.dir < 0 ? flip.to.left : left;
+  const rightPage = flip?.dir > 0 ? flip.to.right : right;
+
+  if (turn === 1 || rear) drawSide(-1, leftPage, leftSheets);
+  if (turn === 1 || !rear) drawSide(1, rightPage, rightSheets);
+  if (turn < 1) {
+    // Project the whole rigid board, including its lining, about the hinge.
+    const side = rear ? -1 : 1;
+    const angle = turn * Math.PI;
+    const lift = Math.sin(angle);
     ctx.save();
-    ctx.translate(0, boardTop);
-    ctx.scale(boardScale, boardScale);
-    leaf(board, face, lining, true);
-    ctx.restore();
-  }
-  if (board > 0.5) {
-    // Grow the exposed stack under the lining, never in front of it.
-    ctx.save();
-    ctx.scale(-Math.cos(board * Math.PI), 1);
-    ctx.globalAlpha = clamp((board - 0.78) / 0.22);
-    stack(-1, 1);
-    ctx.restore();
-    coverAtAngle();
-  }
-  const shade = Math.sin(turn * Math.PI);
-  if (turn > 0 && turn < 1)
-    tint(ctx, 0, 0, W, H, [
-      "rgba(48,25,8," + 0.38 * shade + ")",
-      "transparent",
-    ]);
-  const sheets = leaves.map((front, i) => ({
-    front,
-    back: i === leaves.length - 1 ? left : leaves[i + 1],
-    p: ease(clamp((turn - 0.12 - 0.09 * i) / 0.7)),
-  }));
-  function sheet({ p, front, back }) {
-    if (p === 0) ctx.drawImage(front, 0, 0);
-    else if (p === 1) ctx.drawImage(back, -W, 0);
-    else leaf(p, front, back);
-  }
-  for (const page of sheets) if (page.p > 0.5) sheet(page);
-  for (const page of sheets.reverse()) if (page.p <= 0.5) sheet(page);
-  if (board <= 0.5) coverAtAngle();
-  if (flip) {
-    const { dir, to, p } = flip;
-    if (dir < 0) ctx.drawImage(to.left, -W, 0);
-    if (p > 0 && p < 1)
-      leaf(
-        dir > 0 ? p : 1 - p,
-        dir > 0 ? right : to.right,
-        dir > 0 ? to.left : left,
-      );
-    else if (p === 1) {
-      ctx.drawImage(to.left, -W, 0);
-      ctx.drawImage(to.right, 0, 0);
+    ctx.transform(Math.abs(Math.cos(angle)), (turn > 0.5 ? 1 : -1) * side * lift * 0.081, 0, 1, 0, 0);
+    if (turn > 0.5) {
+      if (rear) drawSide(1, right, rightSheets);
+      else drawSide(-1, left, leftSheets);
     } else {
-      ctx.drawImage(left, -W, 0);
-      ctx.drawImage(right, 0, 0);
+      ctx.translate(0, boardTop);
+      ctx.scale(boardScale, boardScale);
+      ctx.drawImage(rear ? rearFace : face, rear ? -W : 0, 0);
+    }
+    ctx.restore();
+    if (!rear && turn < 0.3) {
+      ctx.save();
+      ctx.globalAlpha = 1 - turn / 0.3;
+      reward();
+      ctx.restore();
     }
   }
-  if (turn < 0.3) {
-    ctx.save();
-    ctx.globalAlpha = 1 - turn / 0.3;
-    reward();
-    ctx.restore();
+  if (flip) {
+    const { dir, to, p } = flip;
+    leaf(dir > 0 ? p : 1 - p, dir > 0 ? right : to.right, dir > 0 ? to.left : left);
   }
 }
 function draw() {
@@ -624,16 +607,7 @@ function draw() {
   topY = height / 2 - 526 * scale;
   ctx.translate(spine, topY);
   ctx.scale(scale, scale);
-  if (rear) {
-    stack(-1, 1);
-    ctx.drawImage(left, -W, 0);
-    ctx.save();
-    ctx.translate(0, boardTop * (1 - turn));
-    const size = 1 + (boardScale - 1) * (1 - turn);
-    ctx.scale(size, size);
-    leaf(1 - turn, right, rearFace, true);
-    ctx.restore();
-  } else drawFront();
+  drawBook();
   if (turn && !busy && !flip && !drag && entry !== -1) {
     for (const d of turn ? [-1, 1] : [rear ? -1 : 1]) {
       ctx.save();
@@ -1792,7 +1766,7 @@ function prepare(dest) {
     pages();
   }
   flip = {
-    dir: Math.sign(dest - entry),
+    dir: Math.sign(positionOf(dest) - positionOf(entry)),
     to: spread(dest),
     dest,
     p: 0,
@@ -1828,7 +1802,7 @@ function settle(commit, preferred) {
     draw();
     controls();
     say(
-      entry === -1 ? "Contents" : "Entry " + (entry + 1) + ": " + names[entry],
+      entry === -1 ? "Contents" : "Entry " + (positionOf(entry) + 1) + ": " + names[entry],
     );
   }
   frame = requestAnimationFrame(tick);
@@ -1843,24 +1817,23 @@ function jump(i) {
     if (narrow) move(1, -1);
   } else {
     prepare(i);
-    settle(true, i === -1 ? (bookmark.entry >= 7 ? 1 : -1) : undefined);
+    settle(true, i === -1 ? (positionOf(bookmark.entry) >= 7 ? 1 : -1) : undefined);
   }
 }
 function navigate(d) {
   if (!ready || busy || drag) return;
   if (!turn) {
     if (rear && d < 0) move(1, narrow ? 1 : 0);
-    else if (!rear && d > 0) jump(0);
+    else if (!rear && d > 0) jump(newest);
     return;
   }
   if (focus === -d) return move(1, d);
   if (entry === -1) return;
-  const dest = entry + d;
-  if (dest > last) {
-    rear = true;
+  const dest = readingOrder[positionOf(entry) + d];
+  if (dest === undefined) {
+    rear = d > 0;
     move(0);
-  } else if (dest < 0) move(0);
-  else jump(dest);
+  } else jump(dest);
 }
 function next() {
   navigate(1);
@@ -1893,14 +1866,15 @@ for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
 function begin(e, dir, origin = e.clientX) {
   if (busy || drag || !e.isPrimary || !(e.buttons & 1)) return;
   e.preventDefault();
-  if (!turn && !rear && entry) {
-    entry = 0;
+  if (!turn && !rear && entry !== newest) {
+    entry = newest;
     pages();
   }
   const b = e.currentTarget;
   b.setPointerCapture(e.pointerId);
   // On a phone, cross the spine before turning the next sheet.
   const pan = turn && focus === -dir;
+  const dest = readingOrder[positionOf(entry) + dir];
   drag = { dir, x: origin, span: W * scale, from: turn, old: focus };
   b.onpointermove = (ev) => {
     if (!drag || ev.pointerId !== e.pointerId) return;
@@ -1918,12 +1892,12 @@ function begin(e, dir, origin = e.clientX) {
         zoom = 1;
       }
       turn = p;
-    } else if (entry + dir < 0 || entry + dir > last) {
+    } else if (dest === undefined) {
       rear = dir > 0;
       turn = 1 - p;
     }
     else {
-      if (!flip) prepare(entry + dir);
+      if (!flip) prepare(dest);
       flip.p = p;
       if (narrow) focus = d.old * (1 - 2 * p);
     }
@@ -1985,47 +1959,6 @@ Promise.all([
     rearFace = cover(true);
     paper = endpaper();
     patch = tab();
-    const inside = surface();
-    box(inside, 0, 0, W, H, 20, "#234c41");
-    inside.clip();
-    inside.drawImage(paper, 19, 13, 729, 995);
-    inside.strokeStyle = "#966d45";
-    inside.lineWidth = 3;
-    inside.strokeRect(130, 330, 510, 265);
-    inside.font = "600 46px Caveat";
-    inside.textAlign = "center";
-    inside.fillStyle = "#633d24";
-    inside.fillText("This book belongs to", 384, 420);
-    inside.font = "46px Knewave";
-    inside.fillText("The indoor scouts", 384, 511);
-    lining = inside.canvas;
-    for (let i = 0; i < 3; i++) {
-      const g = surface();
-      g.drawImage(paper, 0, 0);
-      g.fillStyle = ["#c65b31", "#456552", "#c59652"][i % 3];
-      g.fillRect(0, 140 + i * 114, 36, 93);
-      g.fillRect(W - 36, 140 + i * 114, 36, 93);
-      g.strokeStyle = "#b99a6b";
-      g.lineWidth = 2;
-      g.strokeRect(64, 75, W - 128, H - 150);
-      g.fillStyle = "#74502d";
-      g.font = "600 33px Caveat";
-      g.textAlign = "center";
-      g.fillText("Indoor camp", W / 2, 126);
-      g.fillText("–  " + (i + 1) + "  –", W / 2, 916);
-      g.save();
-      g.beginPath();
-      g.arc(W / 2, H / 2, 196, 0, 7);
-      g.clip();
-      const [sx, sy] = [
-        [128, 260],
-        [360, 350],
-        [22, 400],
-      ][i];
-      g.drawImage(art, sx, sy, 332, 332, 188, 316, 392, 392);
-      g.restore();
-      leaves.push(g.canvas);
-    }
     const g = surface();
     g.drawImage(art, 0, 0);
     dock = g.canvas;
