@@ -443,33 +443,21 @@ function resize() {
 }
 // Each flexible sheet follows a curved strip. Its outer edge lags the hinge.
 // Project the strips from above, sampling the reverse side after the fold.
-function leaf(progress, front, reverse, rigid = false) {
+function leaf(progress, front, reverse) {
   const angle = progress * Math.PI,
     lift = Math.sin(angle),
-    n = rigid ? 1 : 48,
+    n = 48,
     step = W / n;
   let x = 0,
     z = 0;
   for (let i = 0; i < n; i++) {
     const a =
-      angle + (rigid ? 0 : 0.55 * lift * Math.cos((Math.PI * (i + 0.5)) / n));
+      angle + 0.55 * lift * Math.cos((Math.PI * (i + 0.5)) / n);
     const nx = x + step * Math.cos(a),
       nz = z + step * Math.sin(a);
     const y = -z * 0.081,
       ny = -nz * 0.081,
       dx = nx - x;
-    if (rigid) {
-      // A single affine projection keeps the rigid cover intact, including its inside page.
-      ctx.save();
-      ctx.transform(Math.cos(angle), -lift * 0.081, 0, 1, 0, 0);
-      if (dx < 0) {
-        ctx.translate(W, 0);
-        ctx.scale(-1, 1);
-      }
-      ctx.drawImage(dx < 0 ? reverse : front, 0, 0, W, H);
-      ctx.restore();
-      return;
-    }
     if (Math.abs(dx) > 0.02) {
       ctx.save();
       ctx.transform(dx / step, (ny - y) / step, 0, 1 + z * 0.00015, x, y);
@@ -479,6 +467,9 @@ function leaf(progress, front, reverse, rigid = false) {
         ctx.scale(-1, 1);
       }
       const sx = dx > 0 ? i * step : W - (i + 1) * step;
+      // Clip the free edge in sheet coordinates, including the strip shadows.
+      if (sx < cornerRadius || sx + step > W - cornerRadius)
+        clipPage(-sx, dx > 0 ? 1 : -1);
       ctx.drawImage(img, sx, 0, step, H, -0.32, 0, step + 0.64, H);
       // Grazing light at the free edge, deeper occlusion toward the sewn side.
       const u = i / n;
@@ -486,7 +477,7 @@ function leaf(progress, front, reverse, rigid = false) {
         lift * (0.025 + 0.32 * (1 - u) ** 2 + 0.19 * Math.sin(a) ** 6);
       ctx.fillStyle = "rgba(45,20,3," + shadow + ")";
       ctx.fillRect(0, 0, step, H);
-      if (i === n - 1 && !rigid) {
+      if (i === n - 1) {
         ctx.fillStyle = "#83532899";
         ctx.fillRect(dx > 0 ? step - 2 : 0, 0, 2, H);
       }
@@ -496,30 +487,43 @@ function leaf(progress, front, reverse, rigid = false) {
     z = nz;
   }
 }
-function stack(side, amount) {
-  if (amount <= 0) return;
+const cornerRadius = 22;
+function pageCorners(side) {
+  return side < 0 ? [cornerRadius, 0, 0, cornerRadius] : [0, cornerRadius, cornerRadius, 0];
+}
+function clipPage(x, side) {
+  ctx.beginPath();
+  ctx.roundRect(x, 0, W, H, pageCorners(side));
+  ctx.clip();
+}
+
+// The first and last faces are pasted to the covers. Only the sheets
+// between consecutive spreads can move from one side to the other.
+function drawSide(side, image, sheets) {
   ctx.save();
   ctx.scale(side, 1);
   ctx.shadowColor = "#3a241965";
-  ctx.shadowBlur = 32 * scale;
-  ctx.shadowOffsetY = 22 * scale;
-  box(ctx, -7, -16, 806, 1080, 25, "#14342e");
+  ctx.shadowBlur = 28 * scale;
+  ctx.shadowOffsetY = 18 * scale;
+  box(ctx, -4, boardTop, 801, 1065, 25, "#14342e");
   ctx.shadowColor = "transparent";
-  box(ctx, 0, -14, 796, 1071, 22, "#31564b");
-  for (let i = 10; i > 0; i--) {
-    box(
-      ctx,
-      0,
-      i * 2,
-      766 + i * 1.6,
-      H + i * 0.45,
-      15,
-      i % 2 ? "#a98457" : "#ebd4ae",
-    );
+  box(ctx, 0, boardTop, W * boardScale, H * boardScale, 24, "#31564b");
+  // Keep the paper within the binding as the notebook grows.
+  const thickness = Math.min(3, 16 / Math.max(1, readingOrder.length - 1));
+  for (let i = sheets; i > 0; i--) {
+    const depth = i * thickness;
+    const edge = W + depth * 0.8;
+    box(ctx, 0, depth, edge, H, pageCorners(1), "#ae8054");
+    box(ctx, 0, depth - 1, edge - 0.9, H, pageCorners(1), "#f1d7a8");
   }
-  ctx.drawImage(paper, 0, 0);
+  ctx.restore();
+  ctx.save();
+  const x = side < 0 ? -W : 0;
+  clipPage(x, side);
+  ctx.drawImage(image, x, 0);
   ctx.restore();
 }
+
 function reward() {
   ctx.save();
   ctx.shadowColor = "#33251588";
@@ -551,51 +555,45 @@ function reward() {
   });
   ctx.restore();
 }
-function drawFront() {
-  stack(1, 1);
-  ctx.drawImage(flip && flip.dir > 0 ? flip.to.right : right, 0, 0);
-  // The first page is the inside of the cover, not a stack of dummy sheets.
-  if (turn > 0.5) {
+function drawBook() {
+  // Contents sits at the front and does not add another story sheet.
+  const index = Math.max(0, positionOf(entry));
+  const dest = flip ? Math.max(0, positionOf(flip.dest)) : index;
+  const last = readingOrder.length - 1;
+  // During a turn the lifted sheet belongs to neither resting stack.
+  const leftSheets = Math.min(index, dest);
+  const rightSheets = last - Math.max(index, dest);
+  const leftPage = flip?.dir < 0 ? flip.to.left : left;
+  const rightPage = flip?.dir > 0 ? flip.to.right : right;
+
+  if (turn === 1 || rear) drawSide(-1, leftPage, leftSheets);
+  if (turn === 1 || !rear) drawSide(1, rightPage, rightSheets);
+  if (turn < 1) {
+    // Project the whole rigid board, including its lining, about the hinge.
+    const side = rear ? -1 : 1;
+    const angle = turn * Math.PI;
+    const lift = Math.sin(angle);
     ctx.save();
-    ctx.scale(-Math.cos(turn * Math.PI), 1);
-    ctx.globalAlpha = clamp((turn - 0.78) / 0.22);
-    stack(-1, 1);
-    ctx.restore();
-  }
-  const shade = Math.sin(turn * Math.PI);
-  if (turn > 0 && turn < 1)
-    tint(ctx, 0, 0, W, H, [
-      "rgba(48,25,8," + 0.38 * shade + ")",
-      "transparent",
-    ]);
-  ctx.save();
-  ctx.translate(0, boardTop * (1 - turn));
-  const size = 1 + (boardScale - 1) * (1 - turn);
-  ctx.scale(size, size);
-  leaf(turn, face, left, true);
-  ctx.restore();
-  if (flip) {
-    const { dir, to, p } = flip;
-    if (dir < 0) ctx.drawImage(to.left, -W, 0);
-    if (p > 0 && p < 1)
-      leaf(
-        dir > 0 ? p : 1 - p,
-        dir > 0 ? right : to.right,
-        dir > 0 ? to.left : left,
-      );
-    else if (p === 1) {
-      ctx.drawImage(to.left, -W, 0);
-      ctx.drawImage(to.right, 0, 0);
+    ctx.transform(Math.abs(Math.cos(angle)), (turn > 0.5 ? 1 : -1) * side * lift * 0.081, 0, 1, 0, 0);
+    if (turn > 0.5) {
+      if (rear) drawSide(1, right, rightSheets);
+      else drawSide(-1, left, leftSheets);
     } else {
-      ctx.drawImage(left, -W, 0);
-      ctx.drawImage(right, 0, 0);
+      ctx.translate(0, boardTop);
+      ctx.scale(boardScale, boardScale);
+      ctx.drawImage(rear ? rearFace : face, rear ? -W : 0, 0);
+    }
+    ctx.restore();
+    if (!rear && turn < 0.3) {
+      ctx.save();
+      ctx.globalAlpha = 1 - turn / 0.3;
+      reward();
+      ctx.restore();
     }
   }
-  if (turn < 0.3) {
-    ctx.save();
-    ctx.globalAlpha = 1 - turn / 0.3;
-    reward();
-    ctx.restore();
+  if (flip) {
+    const { dir, to, p } = flip;
+    leaf(dir > 0 ? p : 1 - p, dir > 0 ? right : to.right, dir > 0 ? to.left : left);
   }
 }
 function draw() {
@@ -609,16 +607,7 @@ function draw() {
   topY = height / 2 - 526 * scale;
   ctx.translate(spine, topY);
   ctx.scale(scale, scale);
-  if (rear) {
-    stack(-1, 1);
-    ctx.drawImage(left, -W, 0);
-    ctx.save();
-    ctx.translate(0, boardTop * (1 - turn));
-    const size = 1 + (boardScale - 1) * (1 - turn);
-    ctx.scale(size, size);
-    leaf(1 - turn, right, rearFace, true);
-    ctx.restore();
-  } else drawFront();
+  drawBook();
   if (turn && !busy && !flip && !drag && entry !== -1) {
     for (const d of turn ? [-1, 1] : [rear ? -1 : 1]) {
       ctx.save();
