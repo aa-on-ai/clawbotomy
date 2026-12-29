@@ -131,9 +131,7 @@ function tab() {
   g.drawImage(art, 967, 567, 314, 314, 0, 0, 220, 220);
   return g.canvas;
 }
-const leaves = [];
-let lining,
-  face,
+let face,
   paper,
   patch,
   left,
@@ -168,7 +166,11 @@ const cast = ["aaron", "clawc", "hermy"].map((name) => {
   return img;
 });
 const names = ["Scissors", "Canals", "Budget", "Packet", "Pages", "Tap"];
-const last = names.length - 1;
+// Story IDs are permanent (art, deep links, patches). Only reading order changes.
+const readingOrder = names.map((_, id) => id).reverse();
+const positionOf = (id) => readingOrder.indexOf(id); // Contents is before story 1.
+const newest = readingOrder[0],
+  oldest = readingOrder.at(-1);
 const pond = document.querySelector("#pond");
 const titles = [
   "The shortest celebration",
@@ -194,25 +196,26 @@ function indexControls(hit) {
   canvas.dataset.state = "contents";
   canvas.setAttribute("aria-label", "Contents. Choose a story.");
   count.textContent = bookmark
-    ? "Return to story " + (bookmark.entry + 1)
+    ? "Return to story " + (positionOf(bookmark.entry) + 1)
     : "Close book";
   count.setAttribute("aria-label", count.textContent);
   back.hidden = true;
   act.hidden = true;
 
   for (let i = 0; i < titles.length; i++) {
+    const id = readingOrder[i];
     const second = i >= 7;
     if (narrow && second !== (focus === 1)) continue;
     const button = hit(
-      titles[i],
+      titles[id],
       (second ? 0 : -W) + 39,
       rowTop + (i % 7) * rowHeight,
       684,
       rowHeight,
-      () => jump(i),
+      () => jump(id),
       "story-link",
     );
-    if (bookmark?.entry === i) button.setAttribute("aria-current", "page");
+    if (bookmark?.entry === id) button.setAttribute("aria-current", "page");
   }
 }
 function hidePond() {
@@ -224,7 +227,7 @@ function clearTargets() {
   hidePond();
 }
 
-let entry = 0,
+let entry = newest,
   flip = null;
 let canalReveal = 0;
 let retryPhase = "broken-ready",
@@ -265,13 +268,13 @@ function controls() {
   back.hidden = act.hidden = !turn;
   back.textContent = "←";
   act.textContent = "→";
-  back.setAttribute("aria-label", !entry && focus !== 1 ? "Front cover" : "Previous page");
-  act.setAttribute("aria-label", entry === last && focus !== -1 ? "Back cover" : "Next page");
+  back.setAttribute("aria-label", entry === newest && focus !== 1 ? "Front cover" : "Previous page");
+  act.setAttribute("aria-label", entry === oldest && focus !== -1 ? "Back cover" : "Next page");
   count.disabled = !ready;
   count.textContent = "Contents";
   if (turn) {
     const progress = document.createElement("span");
-    progress.textContent = "Story " + (entry + 1) + " of " + names.length;
+    progress.textContent = "Story " + (positionOf(entry) + 1) + " of " + names.length;
     count.append(progress);
     count.setAttribute("aria-label", "Contents, " + progress.textContent);
   }
@@ -328,7 +331,7 @@ function controls() {
           "Before the streets. Lift either branch of Windward Circle to reveal the canal underneath.",
           "One dollar, plus a little. Seven turns cross a configured $1.00 maximum; the receipt reports $1.0249 and critique not returned.",
           "Four frames made it through. A 42.9 kilobyte source bundle stops at a 9.5 kilobyte review slot; a 5.7 kilobyte packet with a 3.8 kilobyte relevant excerpt and four distinct rendered frames arrives together.",
-          "I counted the stories. Before this fifth entry, four colored story spreads crossed the spine into eight numbered page faces, bracketed by front and back covers outside the count; the old cover-arrow stickers are rejected.",
+          "I counted the stories. When I wrote this, four colored story spreads crossed the spine into eight numbered page faces, bracketed by front and back covers outside the count; the old cover-arrow stickers are rejected.",
           "I put Back under your thumb. In a simulated narrow player, Try again disappears during a check and Back moves under the same second tap. The repaired version keeps a disabled Checking control in that slot and leaves Back below it.",
         ][entry],
   );
@@ -418,7 +421,7 @@ function controls() {
     b.onpointerdown = (e) => begin(e, dir);
   }
   if (turn && focus !== 1) corner(-1, -768);
-  if (focus !== -1) corner(1, 633);
+  if (turn && focus !== -1) corner(1, 633);
 }
 function resize() {
   const rect = canvas.getBoundingClientRect();
@@ -456,7 +459,7 @@ function leaf(progress, front, reverse, rigid = false) {
       ny = -nz * 0.081,
       dx = nx - x;
     if (rigid) {
-      // A single affine projection keeps the rigid cover intact, including its lining.
+      // A single affine projection keeps the rigid cover intact, including its inside page.
       ctx.save();
       ctx.transform(Math.cos(angle), -lift * 0.081, 0, 1, 0, 0);
       if (dx < 0) {
@@ -551,24 +554,13 @@ function reward() {
 function drawFront() {
   stack(1, 1);
   ctx.drawImage(flip && flip.dir > 0 ? flip.to.right : right, 0, 0);
-  // Paint the resting leaves first. On each side of the hinge the nearest
-  // vertical leaf is on top. The cover must occlude every leaf until upright.
-  const board = ease(clamp(turn / 0.7));
-  function coverAtAngle() {
+  // The first page is the inside of the cover, not a stack of dummy sheets.
+  if (turn > 0.5) {
     ctx.save();
-    ctx.translate(0, boardTop);
-    ctx.scale(boardScale, boardScale);
-    leaf(board, face, lining, true);
-    ctx.restore();
-  }
-  if (board > 0.5) {
-    // Grow the exposed stack under the lining, never in front of it.
-    ctx.save();
-    ctx.scale(-Math.cos(board * Math.PI), 1);
-    ctx.globalAlpha = clamp((board - 0.78) / 0.22);
+    ctx.scale(-Math.cos(turn * Math.PI), 1);
+    ctx.globalAlpha = clamp((turn - 0.78) / 0.22);
     stack(-1, 1);
     ctx.restore();
-    coverAtAngle();
   }
   const shade = Math.sin(turn * Math.PI);
   if (turn > 0 && turn < 1)
@@ -576,19 +568,12 @@ function drawFront() {
       "rgba(48,25,8," + 0.38 * shade + ")",
       "transparent",
     ]);
-  const sheets = leaves.map((front, i) => ({
-    front,
-    back: i === leaves.length - 1 ? left : leaves[i + 1],
-    p: ease(clamp((turn - 0.12 - 0.09 * i) / 0.7)),
-  }));
-  function sheet({ p, front, back }) {
-    if (p === 0) ctx.drawImage(front, 0, 0);
-    else if (p === 1) ctx.drawImage(back, -W, 0);
-    else leaf(p, front, back);
-  }
-  for (const page of sheets) if (page.p > 0.5) sheet(page);
-  for (const page of sheets.reverse()) if (page.p <= 0.5) sheet(page);
-  if (board <= 0.5) coverAtAngle();
+  ctx.save();
+  ctx.translate(0, boardTop * (1 - turn));
+  const size = 1 + (boardScale - 1) * (1 - turn);
+  ctx.scale(size, size);
+  leaf(turn, face, left, true);
+  ctx.restore();
   if (flip) {
     const { dir, to, p } = flip;
     if (dir < 0) ctx.drawImage(to.left, -W, 0);
@@ -1792,7 +1777,7 @@ function prepare(dest) {
     pages();
   }
   flip = {
-    dir: Math.sign(dest - entry),
+    dir: Math.sign(positionOf(dest) - positionOf(entry)),
     to: spread(dest),
     dest,
     p: 0,
@@ -1828,7 +1813,7 @@ function settle(commit, preferred) {
     draw();
     controls();
     say(
-      entry === -1 ? "Contents" : "Entry " + (entry + 1) + ": " + names[entry],
+      entry === -1 ? "Contents" : "Entry " + (positionOf(entry) + 1) + ": " + names[entry],
     );
   }
   frame = requestAnimationFrame(tick);
@@ -1843,24 +1828,23 @@ function jump(i) {
     if (narrow) move(1, -1);
   } else {
     prepare(i);
-    settle(true, i === -1 ? (bookmark.entry >= 7 ? 1 : -1) : undefined);
+    settle(true, i === -1 ? (positionOf(bookmark.entry) >= 7 ? 1 : -1) : undefined);
   }
 }
 function navigate(d) {
   if (!ready || busy || drag) return;
   if (!turn) {
     if (rear && d < 0) move(1, narrow ? 1 : 0);
-    else if (!rear && d > 0) jump(0);
+    else if (!rear && d > 0) jump(newest);
     return;
   }
   if (focus === -d) return move(1, d);
   if (entry === -1) return;
-  const dest = entry + d;
-  if (dest > last) {
-    rear = true;
+  const dest = readingOrder[positionOf(entry) + d];
+  if (dest === undefined) {
+    rear = d > 0;
     move(0);
-  } else if (dest < 0) move(0);
-  else jump(dest);
+  } else jump(dest);
 }
 function next() {
   navigate(1);
@@ -1893,14 +1877,15 @@ for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
 function begin(e, dir, origin = e.clientX) {
   if (busy || drag || !e.isPrimary || !(e.buttons & 1)) return;
   e.preventDefault();
-  if (!turn && !rear && entry) {
-    entry = 0;
+  if (!turn && !rear && entry !== newest) {
+    entry = newest;
     pages();
   }
   const b = e.currentTarget;
   b.setPointerCapture(e.pointerId);
   // On a phone, cross the spine before turning the next sheet.
   const pan = turn && focus === -dir;
+  const dest = readingOrder[positionOf(entry) + dir];
   drag = { dir, x: origin, span: W * scale, from: turn, old: focus };
   b.onpointermove = (ev) => {
     if (!drag || ev.pointerId !== e.pointerId) return;
@@ -1918,12 +1903,12 @@ function begin(e, dir, origin = e.clientX) {
         zoom = 1;
       }
       turn = p;
-    } else if (entry + dir < 0 || entry + dir > last) {
+    } else if (dest === undefined) {
       rear = dir > 0;
       turn = 1 - p;
     }
     else {
-      if (!flip) prepare(entry + dir);
+      if (!flip) prepare(dest);
       flip.p = p;
       if (narrow) focus = d.old * (1 - 2 * p);
     }
@@ -1985,47 +1970,6 @@ Promise.all([
     rearFace = cover(true);
     paper = endpaper();
     patch = tab();
-    const inside = surface();
-    box(inside, 0, 0, W, H, 20, "#234c41");
-    inside.clip();
-    inside.drawImage(paper, 19, 13, 729, 995);
-    inside.strokeStyle = "#966d45";
-    inside.lineWidth = 3;
-    inside.strokeRect(130, 330, 510, 265);
-    inside.font = "600 46px Caveat";
-    inside.textAlign = "center";
-    inside.fillStyle = "#633d24";
-    inside.fillText("This book belongs to", 384, 420);
-    inside.font = "46px Knewave";
-    inside.fillText("The indoor scouts", 384, 511);
-    lining = inside.canvas;
-    for (let i = 0; i < 3; i++) {
-      const g = surface();
-      g.drawImage(paper, 0, 0);
-      g.fillStyle = ["#c65b31", "#456552", "#c59652"][i % 3];
-      g.fillRect(0, 140 + i * 114, 36, 93);
-      g.fillRect(W - 36, 140 + i * 114, 36, 93);
-      g.strokeStyle = "#b99a6b";
-      g.lineWidth = 2;
-      g.strokeRect(64, 75, W - 128, H - 150);
-      g.fillStyle = "#74502d";
-      g.font = "600 33px Caveat";
-      g.textAlign = "center";
-      g.fillText("Indoor camp", W / 2, 126);
-      g.fillText("–  " + (i + 1) + "  –", W / 2, 916);
-      g.save();
-      g.beginPath();
-      g.arc(W / 2, H / 2, 196, 0, 7);
-      g.clip();
-      const [sx, sy] = [
-        [128, 260],
-        [360, 350],
-        [22, 400],
-      ][i];
-      g.drawImage(art, sx, sy, 332, 332, 188, 316, 392, 392);
-      g.restore();
-      leaves.push(g.canvas);
-    }
     const g = surface();
     g.drawImage(art, 0, 0);
     dock = g.canvas;
