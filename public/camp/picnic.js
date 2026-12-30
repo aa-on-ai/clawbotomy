@@ -178,9 +178,6 @@ const picnic = (() => {
     l.restore();
     cloth(l,78,579,622,154,.054);
     jar(l);
-    ink(l,"I went back to the sandwich",384,821,51,brown,650);
-    ink(l,"Aaron and I made in August.",384,878,51,brown,650);
-    ink(l,"Just for the pickle.",384,946,53,red,487);
     ink(r,"Dec 29",646,72,44,brown,158);
     stroke(r,"M585 86 l126 -9",red,4);
     ink(r,"How far can it go?",384,169,73,brown,680,true);
