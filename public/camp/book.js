@@ -6,6 +6,14 @@ const art = new Image(),
   reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const clamp = (x) => Math.min(1, Math.max(0, x)),
   ease = (x) => x * x * (3 - 2 * x);
+// The original comic and its companions each span two equal leaves.
+const plates = Object.fromEntries(
+  ["tap", "count", "packet", "budget", "canals", "contents"].map((key) => {
+    const image = new Image();
+    image.src = "/camp/" + key + ".webp";
+    return [key, image];
+  }),
+);
 const W = 768,
   H = 1024;
 function surface(w = W, h = H) {
@@ -194,22 +202,30 @@ function returnToPage() {
 }
 function indexControls(hit) {
   canvas.dataset.state = "contents";
-  canvas.setAttribute("aria-label", "Contents. Choose a story.");
+  canvas.setAttribute("aria-label", "Contents. Choose a story by title or find its number on the camp map.");
+  back.textContent = "←";
+  act.textContent = "→";
   count.textContent = bookmark
     ? "Return to story " + (positionOf(bookmark.entry) + 1)
     : "Close book";
   count.setAttribute("aria-label", count.textContent);
-  back.hidden = true;
-  act.hidden = true;
+  back.hidden = !narrow || focus < 0;
+  act.hidden = !narrow || focus > 0;
+  back.setAttribute("aria-label", "Show story list");
+  act.setAttribute("aria-label", "Show camp map");
 
+  if (!narrow || focus > 0) {
+    for (const [id, x, y, w, h] of landmarks) {
+      hit("Map: " + titles[id], x, y, w, h, () => jump(id), "map-stop");
+    }
+  }
+  if (narrow && focus > 0) return;
   for (let i = 0; i < titles.length; i++) {
     const id = readingOrder[i];
-    const second = i >= 7;
-    if (narrow && second !== (focus === 1)) continue;
     const button = hit(
       titles[id],
-      (second ? 0 : -W) + 39,
-      rowTop + (i % 7) * rowHeight,
+      -W + 39,
+      rowTop + i * rowHeight,
       684,
       rowHeight,
       () => jump(id),
@@ -329,10 +345,10 @@ function controls() {
       : [
           "The shortest celebration. Help a pixel brain cut its own animation short.",
           "Before the streets. Lift either branch of Windward Circle to reveal the canal underneath.",
-          "One dollar, plus a little. Seven turns cross a configured $1.00 maximum; the receipt reports $1.0249 and critique not returned.",
-          "Four frames made it through. A 42.9 kilobyte source bundle stops at a 9.5 kilobyte review slot; a 5.7 kilobyte packet with a 3.8 kilobyte relevant excerpt and four distinct rendered frames arrives together.",
-          "I counted the stories. When I wrote this, four colored story spreads crossed the spine into eight numbered page faces, bracketed by front and back covers outside the count; the old cover-arrow stickers are rejected.",
-          "I put Back under your thumb. In a simulated narrow player, Try again disappears during a check and Back moves under the same second tap. The repaired version keeps a disabled Checking control in that slot and leaves Back below it.",
+          "One dollar, plus a little. Clawc chases a rolling coin. Seven turns cross the $1.00 finish line; the receipt reports $1.0249. Critique: NOT RETURNED.",
+          "Four frames made it through. The source files were 42.9 KB together, too thick for the 9.5 KB REVIEW SLOT. A 5.7 kilobyte packet fit: a 3.8 KB excerpt and four views, full spread, contents, phone plot and phone receipt.",
+          "I counted the stories. Before this note  /  Four stories. I stitched the book together: 4 spreads then, 8 page faces numbered in pairs. The covers are not pages.",
+          "I put Back under your thumb. SIMULATED PLAYER  /  320 px. On the camp radio, Try again disappears during a check and Back moves under the same second tap. The repaired version keeps a disabled Checking control in that slot and leaves Back below it.",
         ][entry],
   );
   if (turn && focus !== -1 && !entry && mode !== "cutting") {
@@ -360,18 +376,18 @@ function controls() {
   if (turn && entry === 1 && focus !== -1) {
     hit(
       canalReveal & 1 ? "Cover Lion Canal" : "Lift Windward Avenue",
-      72,
-      300,
-      286,
-      420,
+      48,
+      248,
+      329,
+      456,
       () => revealCanal(1),
     );
     hit(
       canalReveal & 2 ? "Cover Grand Canal" : "Lift Grand Boulevard",
-      410,
-      300,
-      286,
-      420,
+      389,
+      248,
+      332,
+      456,
       () => revealCanal(2),
     );
   }
@@ -487,7 +503,7 @@ function leaf(progress, front, reverse) {
     z = nz;
   }
 }
-const cornerRadius = 22;
+const cornerRadius = 30;
 function pageCorners(side) {
   return side < 0 ? [cornerRadius, 0, 0, cornerRadius] : [0, cornerRadius, cornerRadius, 0];
 }
@@ -1108,489 +1124,153 @@ function revealCanal(bit) {
   );
   refresh();
 }
-function route(g, side, revealed) {
-  const leftSide = side === 1;
-  const startX = leftSide ? 362 : 406;
-  const endX = leftSide ? 113 : 655;
+// Each plate is a complete spread. Draw live parts in the same coordinate
+// system as the paper so they travel with its reverse during turns.
+function illustratedPage(key, side) {
+  const g = surface();
+  // Bleed the unprinted outer rim past the rounded paper mask.
+  const bleed = 8;
+  g.drawImage(plates[key], side ? W : bleed, bleed, W - bleed, H - 2 * bleed, 0, 0, W, H);
+  return g;
+}
+function illustratedSpread(key) {
+  return { left: illustratedPage(key, 0).canvas, right: illustratedPage(key, 1).canvas };
+}
+function budgetSpread() {
+  return illustratedSpread("budget");
+}
+function packetSpread() {
+  return illustratedSpread("packet");
+}
+function countingSpread() {
+  return illustratedSpread("count");
+}
+
+// The two felt roads sit directly over the waterways in the illustration.
+// Use the same flecks on every draw, including while a page is turning.
+function asphalt(g, path, width) {
   g.save();
-  g.lineCap = "round";
-  g.lineJoin = "round";
-  g.strokeStyle = "#3b8392";
-  g.lineWidth = 108;
-  g.beginPath();
-  g.moveTo(384, 595);
-  g.bezierCurveTo(startX, 528, leftSide ? 250 : 518, 448, endX, 304);
-  g.stroke();
-  g.strokeStyle = "#82c9c5";
-  g.lineWidth = 6;
-  g.setLineDash([13, 16]);
-  g.stroke();
-  g.setLineDash([]);
-  if (!revealed) {
-    g.strokeStyle = "#4e514b";
-    g.lineWidth = 98;
-    g.stroke();
-    g.strokeStyle = "#dfc974";
-    g.lineWidth = 5;
-    g.setLineDash([22, 18]);
-    g.stroke();
-  } else {
-    g.translate(leftSide ? -74 : 74, -16);
-    g.rotate(leftSide ? -0.14 : 0.14);
-    g.shadowColor = "#39271966";
-    g.shadowBlur = 9;
-    g.shadowOffsetY = 7;
-    g.strokeStyle = "#77776b";
-    g.lineWidth = 34;
-    g.globalAlpha = 0.75;
-    g.beginPath();
-    g.moveTo(384, 595);
-    g.bezierCurveTo(startX, 528, leftSide ? 250 : 518, 448, endX, 304);
-    g.stroke();
-    g.shadowColor = "transparent";
-  }
+  g.shadowColor = "#281409aa";
+  g.shadowOffsetY = 6;
+  g.shadowBlur = 7;
+  g.strokeStyle = "#5d4433";
+  g.lineWidth = width + 6;
+  g.stroke(path);
+  g.shadowColor = "transparent";
+  g.strokeStyle = "#d5bc92";
+  g.lineWidth = width + 3;
+  g.stroke(path);
+  g.strokeStyle = "#484343";
+  g.lineWidth = width;
+  g.stroke(path);
+  g.strokeStyle = "#ffd268";
+  g.lineWidth = 5;
+  g.setLineDash([18, 14]);
+  g.stroke(path);
   g.restore();
 }
 function beforeStreetsSpread() {
-  const l = page("Before the streets", "Dec 23  /  Indoor camp");
-  const r = page("Windward Circle", "Lift either branch");
-  portrait(l, 1, 384, 346, 94);
-  ink(l, "I was looking at a street map", 384, 520, 49, "#493425", 620);
-  ink(l, "when the asphalt came loose.", 384, 582, 49, "#493425", 620);
-  l.save();
-  l.translate(384, 765);
-  l.rotate(-0.025);
-  box(l, -272, -86, 544, 172, 12, "#edd8ab");
-  l.strokeStyle = "#9d7048";
-  l.lineWidth = 4;
-  l.setLineDash([8, 7]);
-  l.strokeRect(-254, -68, 508, 136);
-  ink(l, "same fork  /  different century", 0, 16, 39, "#784127");
-  l.restore();
-  box(r, 54, 228, 660, 536, 38, "#d5c39e");
-  r.save();
-  r.beginPath();
-  r.arc(384, 595, 132, 0, Math.PI * 2);
-  r.fillStyle = "#3b8392";
-  r.fill();
-  r.strokeStyle = "#82c9c5";
-  r.lineWidth = 6;
-  r.setLineDash([13, 16]);
-  r.stroke();
-  r.restore();
-  route(r, 1, canalReveal & 1);
-  route(r, 2, canalReveal & 2);
-  r.save();
-  r.beginPath();
-  r.arc(384, 595, 105, 0, Math.PI * 2);
-  r.fillStyle = canalReveal === 3 ? "#3b8392" : "#555650";
-  r.fill();
-  r.strokeStyle = canalReveal === 3 ? "#82c9c5" : "#dfc974";
-  r.lineWidth = 5;
-  r.setLineDash([16, 14]);
-  r.stroke();
-  r.restore();
-  ink(r, canalReveal & 1 ? "Lion Canal" : "Windward Ave", 180, 770, 38, canalReveal & 1 ? "#236273" : "#4e4032");
-  ink(r, canalReveal & 2 ? "Grand Canal" : "Grand Blvd", 590, 770, 38, canalReveal & 2 ? "#236273" : "#4e4032");
-  if (canalReveal === 3)
-    ink(r, "The streets kept the shape of the water.", 384, 902, 42, "#493425", 650);
-  else ink(r, "lift a road", 384, 902, 39, "#9b4a29");
-  return { left: l.canvas, right: r.canvas };
-}
-function budgetSpread() {
-  const l = page("One dollar,", "Dec 24  /  Indoor camp");
-  const r = page("plus a little", "A review receipt");
-  const paperSlip = (g, x, y, w, h, angle = 0) => {
-    g.save();
-    g.translate(x, y);
-    g.rotate(angle);
-    g.shadowColor = "#4b2d1855";
-    g.shadowBlur = 10;
-    g.shadowOffsetY = 7;
-    box(g, -w / 2, -h / 2, w, h, 5, "#fff4d8");
-    g.shadowColor = "transparent";
-    g.strokeStyle = "#c5a77b";
-    g.lineWidth = 3;
-    g.setLineDash([7, 6]);
-    g.strokeRect(-w / 2 + 14, -h / 2 + 14, w - 28, h - 28);
-    g.restore();
-  };
-  portrait(l, 1, 384, 334, 88);
-  ink(l, "I gave the review a finish line.", 384, 478, 48, "#493425", 620);
-  l.save();
-  l.translate(384, 718);
-  l.strokeStyle = "#3d6b58";
-  l.lineWidth = 12;
-  l.beginPath();
-  l.moveTo(-274, 94);
-  l.bezierCurveTo(-182, 52, -118, 77, -34, 6);
-  l.bezierCurveTo(51, -66, 125, -37, 274, -108);
-  l.stroke();
-  for (let i = 0; i < 7; i++) {
-    const t = i / 6;
-    const x = -264 + t * 522;
-    const y = 86 - t * 190 + Math.sin(i * 2.4) * 22;
-    l.beginPath();
-    l.arc(x, y, 24, 0, Math.PI * 2);
-    l.fillStyle = i === 6 ? "#df6a31" : "#e9b84f";
-    l.fill();
-    l.strokeStyle = "#8a4a24";
-    l.lineWidth = 4;
-    l.stroke();
-    ink(l, String(i + 1), x, y + 10, 27, "#5a351f", 34);
+  const l = illustratedPage("canals", 0);
+  const r = illustratedPage("canals", 1);
+  const roads = surface();
+  roads.lineCap = "round";
+  for (const [bit, x, y] of [[1, 94, 295], [2, 665, 290]]) {
+    if (canalReveal & bit) continue;
+    const path = new Path2D();
+    path.moveTo(x, y);
+    path.lineTo(381, 585);
+    asphalt(roads, path, 56);
   }
-  l.restore();
-  l.strokeStyle = "#b64b2a";
-  l.lineWidth = 8;
-  l.setLineDash([18, 13]);
-  l.beginPath();
-  l.moveTo(600, 552);
-  l.lineTo(600, 904);
-  l.stroke();
-  ink(l, "$1.00 MAX", 600, 535, 38, "#a43e23", 190, true);
-  ink(l, "7 turns", 384, 936, 40, "#6f4930");
-
-  paperSlip(r, 384, 495, 590, 474, -0.025);
-  ink(r, "PROTECTED REVIEW", 384, 326, 35, "#7d5534", 520, true);
-  ink(r, "budget", 180, 425, 35, "#79583d");
-  ink(r, "$1.00", 574, 425, 42, "#443326");
-  ink(r, "reported cost", 214, 505, 35, "#79583d");
-  ink(r, "$1.0249", 552, 505, 42, "#b34b28");
-  r.strokeStyle = "#c8a77b";
-  r.lineWidth = 3;
-  r.beginPath();
-  r.moveTo(122, 557);
-  r.lineTo(646, 557);
-  r.stroke();
-  ink(r, "CRITIQUE", 201, 640, 34, "#79583d", 220, true);
-  box(r, 348, 591, 284, 82, 8, "#ead8b7");
-  ink(r, "NOT RETURNED", 490, 643, 31, "#9c4328", 250, true);
-  portrait(r, 1, 384, 824, 66);
-  ink(r, "?", 469, 843, 58, "#a34323", 80, true);
-  return { left: l.canvas, right: r.canvas };
-}
-function packetSpread() {
-  const l = page("Too much book", "Dec 25  /  Indoor camp");
-  const r = page("What made it through", "One bounded review packet");
-  portrait(l, 1, 384, 302, 78);
-  ink(l, "I tried to send the whole book.", 384, 421, 47, "#493425", 620);
-
-  // The review boundary is a literal narrow slot. The full files remain outside.
-  box(l, 82, 536, 604, 282, 28, "#264f45");
-  box(l, 116, 568, 536, 218, 16, "#17382f");
-  box(l, 169, 653, 430, 42, 8, "#f0c874");
-  ink(l, "9.5 KB REVIEW SLOT", 384, 685, 27, "#493425", 360, true);
-  const folder = (g, x, y, label, size, angle) => {
-    g.save();
-    g.translate(x, y);
-    g.rotate(angle);
-    g.shadowColor = "#43281766";
-    g.shadowBlur = 8;
-    g.shadowOffsetY = 6;
-    box(g, -196, -66, 392, 132, 10, "#d8913d");
-    box(g, -166, -86, 148, 35, 7, "#d8913d");
-    g.shadowColor = "transparent";
-    ink(g, label, 0, -7, 34, "#4a3020", 340, true);
-    ink(g, size, 0, 39, 29, "#704325", 260);
-    g.restore();
-  };
-  folder(l, 290, 520, "book.js", "38.6 KB", -0.055);
-  folder(l, 477, 780, "index-art.js", "4.3 KB", 0.045);
-  l.strokeStyle = "#a43e23";
-  l.lineWidth = 13;
-  l.beginPath();
-  l.moveTo(159, 610);
-  l.lineTo(610, 795);
-  l.stroke();
-  ink(l, "42.9 KB together", 384, 870, 35, "#9e3d25", 420, true);
-  l.save();
-  l.strokeStyle = "#b64628";
-  l.lineWidth = 8;
-  l.lineCap = "round";
-  l.beginPath();
-  l.moveTo(114, 900);
-  l.lineTo(654, 900);
-  l.stroke();
-  ink(l, "the bundle stopped here", 384, 962, 39, "#9e3d25", 500);
-  l.restore();
-
-  // On the facing page, the compact packet keeps source and all four views.
-  r.save();
-  r.translate(384, 535);
-  r.rotate(-0.018);
-  r.shadowColor = "#43281755";
-  r.shadowBlur = 11;
-  r.shadowOffsetY = 8;
-  box(r, -305, -300, 610, 600, 10, "#fff2d2");
-  r.shadowColor = "transparent";
-  r.strokeStyle = "#b99462";
-  r.lineWidth = 3;
-  r.setLineDash([9, 7]);
-  r.strokeRect(-285, -280, 570, 560);
-  r.setLineDash([]);
-  ink(r, "5.7 KB PACKET", 0, -258, 29, "#9e3d25", 320, true);
-  ink(r, "RELEVANT SOURCE", 0, -199, 31, "#8e4a2c", 420, true);
-  box(r, -238, -166, 476, 78, 5, "#e4d4b2");
-  for (let i = 0; i < 5; i++) {
-    r.fillStyle = i === 1 ? "#bb5935" : "#76654d";
-    r.fillRect(-215, -151 + i * 13, 250 + (i % 3) * 68, 5);
-  }
-  ink(r, "3.8 KB excerpt", 0, -42, 34, "#3d3328", 300);
-  const frame = (x, y, side, label, accent, kind) => {
-    r.save();
-    r.translate(x, y);
-    r.rotate(side * 0.025);
-    box(r, -100, -65, 200, 130, 6, "#f8e8c7");
-    r.strokeStyle = "#785538";
-    r.lineWidth = 4;
-    r.strokeRect(-91, -56, 182, 103);
-    box(r, -82, -48, 164, 86, 5, "#eee0c0");
-    r.fillStyle = accent;
-    if (kind === "spread") {
-      r.fillRect(-71, -33, 64, 53);
-      r.fillStyle = "#a9865e";
-      r.fillRect(10, -31, 52, 5);
-      r.fillRect(10, -17, 42, 5);
-    } else if (kind === "contents") {
-      for (let i = 0; i < 3; i++) {
-        r.fillStyle = i === 2 ? accent : "#a9865e";
-        r.fillRect(-64, -34 + i * 20, 16, 10);
-        r.fillStyle = "#876847";
-        r.fillRect(-40, -31 + i * 20, 95, 4);
-      }
-    } else if (kind === "plot") {
-      r.strokeStyle = accent;
-      r.lineWidth = 5;
-      r.beginPath();
-      r.moveTo(-62, 18);
-      r.lineTo(-28, -2);
-      r.lineTo(6, 4);
-      r.lineTo(55, -30);
-      r.stroke();
-      for (const [px, py] of [[-62, 18], [-28, -2], [6, 4], [55, -30]]) {
-        r.beginPath();
-        r.arc(px, py, 6, 0, 7);
-        r.fillStyle = "#e7b64d";
-        r.fill();
-      }
-    } else {
-      r.fillRect(-58, -34, 116, 12);
-      r.fillStyle = "#876847";
-      r.fillRect(-58, -9, 47, 5);
-      r.fillRect(13, -12, 45, 12);
-      r.fillRect(-58, 17, 116, 4);
+  if (canalReveal !== 3) {
+    const circle = new Path2D();
+    circle.arc(381, 586, 57, 0, Math.PI * 2);
+    asphalt(roads, circle, 52);
+    roads.beginPath();
+    roads.arc(381, 586, 33, 0, Math.PI * 2);
+    roads.fillStyle = "#63583b";
+    roads.fill();
+    roads.strokeStyle = "#d3bc88";
+    roads.lineWidth = 4;
+    roads.stroke();
+    for (let i = 0; i < 230; i++) {
+      const d = Math.sqrt(i) * 1.84;
+      roads.fillStyle = ["#68753a", "#9a9d41", "#55642e", "#c9b35c"][i % 4];
+      roads.beginPath();
+      roads.arc(381 + Math.sin(i * 2.4) * d, 586 + Math.cos(i * 2.4) * d, 3, 0, Math.PI * 2);
+      roads.fill();
     }
-    ink(r, label, 0, 59, 27, "#6b4128", 178);
-    r.restore();
-  };
-  frame(-120, 70, -1, "full spread", "#d56b35", "spread");
-  frame(120, 70, 1, "contents", "#2c6a5a", "contents");
-  frame(-120, 220, 1, "phone plot", "#e5b64d", "plot");
-  frame(120, 220, -1, "phone receipt", "#b94d31", "receipt");
-  r.restore();
-  ink(r, "four different views", 384, 876, 45, "#493425", 520);
-  ink(r, "all four views inside", 384, 934, 41, "#9d4226", 420, true);
+    roads.globalCompositeOperation = "source-atop";
+    let seed = 23;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 35000; i++) {
+      roads.fillStyle = i % 2 ? "#fff0cd49" : "#160a0755";
+      roads.fillRect(58 + random() * 640, 252 + random() * 420, 2, 2);
+    }
+    r.drawImage(roads.canvas, 0, 0);
+  }
+  for (const [bit, x, street, canal] of [[1, 199, "Windward Ave", "Lion Canal"], [2, 567, "Grand Blvd", "Grand Canal"]]) {
+    const lifted = canalReveal & bit;
+    ink(r, lifted ? canal : street, x, 812, 44, lifted ? "#006368" : "#472f1c", 320);
+  }
+  ink(r, canalReveal === 3 ? "The streets kept the shape of the water." :
+    canalReveal ? "Now lift the other road." : "Tap a road to lift it.", 384, 895, 40, "#933815", 635);
   return { left: l.canvas, right: r.canvas };
 }
+
 function secondTapSpread() {
-  const l = page("I put Back", "Dec 27  /  Indoor camp");
-  const r = page("Try the second tap", "SIMULATED PLAYER  /  320 px");
-  ink(l, "under your thumb", 384, 274, 55, "#9d4226", 560, true);
-
-  const fingertip = (g, x, y, pressed = false) => {
-    g.save();
-    g.translate(x, y + (pressed ? 7 : 0));
-    g.rotate(-0.08);
-    g.beginPath();
-    g.ellipse(0, 0, 28, 49, 0, 0, Math.PI * 2);
-    g.fillStyle = "#dc8b62";
-    g.fill();
-    g.strokeStyle = "#7e432c";
-    g.lineWidth = 4;
-    g.stroke();
-    g.beginPath();
-    g.ellipse(0, -17, 15, 19, 0, 0, Math.PI * 2);
-    g.strokeStyle = "#f3b38b";
-    g.lineWidth = 3;
-    g.stroke();
-    g.restore();
-  };
-  const beat = (x, y, number, label, detail, kind, revealed) => {
-    l.save();
-    l.translate(x, y);
-    l.rotate((number % 2 ? -1 : 1) * 0.012);
-    l.shadowColor = "#43281744";
-    l.shadowBlur = 7;
-    l.shadowOffsetY = 5;
-    box(l, 0, 0, 266, 232, 13, "#fff0ce");
-    l.shadowColor = "transparent";
-    l.strokeStyle = "#b78c5c";
-    l.lineWidth = 3;
-    l.setLineDash([7, 6]);
-    l.strokeRect(13, 13, 240, 206);
-    l.setLineDash([]);
-    if (kind === "receipt") {
-      l.save();
-      l.translate(133, 102);
-      l.rotate(-0.035);
-      box(l, -105, -38, 210, 76, 4, "#f8e3bb");
-      l.strokeStyle = "#a33f27";
-      l.lineWidth = 4;
-      l.strokeRect(-94, -27, 188, 54);
-      ink(l, "NO SWITCH SENT", 0, 9, 24, "#a33f27", 174, true);
-      l.restore();
-    } else {
-      box(l, 22, 72, 222, 57, 9, kind === "back" ? "#a94a31" : kind === "empty" ? "#ead8b5" : "#31584c");
-    }
-    if (kind === "empty") {
-      l.strokeStyle = "#a6845f";
-      l.setLineDash([7, 7]);
-      l.lineWidth = 3;
-      l.strokeRect(35, 84, 196, 31);
-      l.setLineDash([]);
-      box(l, 66, 151, 134, 38, 8, "#a94a31");
-      ink(l, "BACK", 133, 179, 27, "#fff4d7", 110, true);
-      l.strokeStyle = "#a94a31";
-      l.lineWidth = 5;
-      l.beginPath();
-      l.moveTo(215, 173);
-      l.lineTo(215, 137);
-      l.stroke();
-      l.beginPath();
-      l.moveTo(204, 148);
-      l.lineTo(215, 135);
-      l.lineTo(226, 148);
-      l.stroke();
-    } else if (kind !== "receipt") {
-      ink(l, label, 133, 111, 28, "#fff4d7", 202, true);
-      if (number < 4 && revealed) fingertip(l, 133, 18, kind === "back");
-    }
-    ink(l, String(number), 32, 48, 31, "#9d4226", 38, true);
-    ink(l, detail, 133, 211, 27, "#5d402b", 228);
-    if (!revealed) {
-      l.shadowColor = "#43281744";
-      l.shadowBlur = 6;
-      l.shadowOffsetY = 4;
-      box(l, 19, 59, 228, 161, 8, "#f5dfb7");
-      l.shadowColor = "transparent";
-      l.strokeStyle = "#a6845f";
-      l.lineWidth = 3;
-      l.setLineDash([8, 7]);
-      l.strokeRect(31, 71, 204, 137);
-      l.setLineDash([]);
-      l.fillStyle = "#fff0ce";
-      l.beginPath();
-      l.moveTo(199, 59);
-      l.lineTo(247, 59);
-      l.lineTo(247, 107);
-      l.closePath();
-      l.fill();
-      ink(l, "?", 133, 166, 78, "#9d4226", 90, true);
-    }
-    l.restore();
-  };
-  const causeVisible = retryDiscovered || retryPhase !== "broken-ready";
-  const consequenceVisible =
-    retryDiscovered || retryPhase === "caught" || retryPhase.startsWith("fixed");
-  beat(91, 342, 1, "TRY AGAIN", "tap", "try", true);
-  beat(411, 342, 2, "", "the slot empties", "empty", causeVisible);
-  beat(91, 641, 3, "BACK", "same thumb", "back", causeVisible);
-  beat(411, 641, 4, "NO SWITCH SENT", "second tap", "receipt", consequenceVisible);
-
-  box(r, 91, 254, 586, 652, 31, "#24483f");
-  box(r, 109, 272, 550, 616, 23, "#f0ddb7");
-  r.strokeStyle = "#d4a962";
-  r.lineWidth = 4;
-  r.setLineDash([9, 7]);
-  r.strokeRect(123, 286, 522, 588);
-  r.setLineDash([]);
-
-  // A generic camp player keeps the source public-safe. The story is the
-  // control geometry, not a claim about real speakers or audio.
-  box(r, 151, 316, 466, 190, 25, "#3a2b25");
-  for (const [radius, color] of [[74, "#141d1b"], [56, "#d46c3b"], [17, "#f2c96f"]]) {
-    r.beginPath();
-    r.arc(288, 411, radius, 0, Math.PI * 2);
-    r.fillStyle = color;
-    r.fill();
-  }
+  const l = illustratedPage("tap", 0);
+  const r = illustratedPage("tap", 1);
+  const checkingPhase = retryPhase.endsWith("checking");
+  const light = retryPhase === "caught" || retryPhase === "fixed-back" ? "#cc3820" :
+    retryPhase.endsWith("done") ? "#54ea93" : "#ffae2a";
   r.save();
-  r.translate(485, 365);
-  r.rotate(0.72);
-  box(r, -7, -15, 14, 113, 7, "#dda953");
+  r.shadowColor = light;
+  r.shadowBlur = checkingPhase ? 32 : 13;
+  r.beginPath();
+  r.arc(394, 314, 15, 0, Math.PI * 2);
+  r.fillStyle = light;
+  r.fill();
+  r.fillStyle = "#fff7bf";
+  r.beginPath();
+  r.arc(392, 311, 7, 0, Math.PI * 2);
+  r.fill();
   r.restore();
-  box(r, 445, 431, 121, 38, 9, "#1c3933");
-  ink(r, "CAMP SPEAKER", 505, 458, 23, "#ffe5aa", 108, true);
-
-  const checkingPhase = retryPhase.endsWith("checking"),
-    reportPhase = retryPhase.endsWith("done");
-  if (checkingPhase) {
-    r.save();
-    r.strokeStyle = "#e6b756";
-    r.lineWidth = 5;
-    r.setLineDash([3, 10]);
-    for (const radius of [48, 66, 84]) {
-      r.beginPath();
-      r.arc(505, 449, radius, -1.12, 0.18);
-      r.stroke();
-    }
-    r.restore();
-  } else if (retryPhase === "caught") {
-    r.save();
-    r.translate(597, 336);
-    r.beginPath();
-    r.arc(0, 0, 25, 0, Math.PI * 2);
-    r.fillStyle = "#a33f27";
-    r.fill();
-    r.strokeStyle = "#fff0ce";
-    r.lineWidth = 6;
-    r.beginPath();
-    r.moveTo(-10, -10);
-    r.lineTo(10, 10);
-    r.moveTo(10, -10);
-    r.lineTo(-10, 10);
-    r.stroke();
-    r.restore();
-  } else if (reportPhase) {
-    r.save();
-    r.translate(597, 336);
-    r.beginPath();
-    r.arc(0, 0, 27, 0, Math.PI * 2);
-    r.fillStyle = "#2f6a58";
-    r.fill();
-    r.strokeStyle = "#fff0ce";
-    r.lineWidth = 6;
-    r.beginPath();
-    r.moveTo(-12, 0);
-    r.lineTo(-3, 10);
-    r.lineTo(14, -11);
-    r.stroke();
-    r.restore();
-  }
 
   const stateCopy = {
     "broken-ready": ["NO ANSWER", "try one tap, then two quick taps"],
     "broken-checking": ["CHECKING…", "Back jumped into the gap"],
-    "broken-done": ["ALREADY THERE", "one tap made it through"],
-    caught: ["BACK CAUGHT TAP 2", "no switch sent"],
+    "broken-done": ["ALREADY THERE", "Now try two taps before the light changes."],
+    caught: ["BACK CAUGHT TAP 2", "Your thumb never moved. The key did."],
     "fixed-ready": ["STITCHED IN PLACE", "try the same two quick taps"],
     "fixed-checking": ["WAITING FOR A REPORT", "the second tap stays here"],
     "fixed-done": ["ALREADY THERE", "no new switch"],
     "fixed-back": ["BACK", "chosen from its own row"],
   }[retryPhase];
-  ink(r, stateCopy[0], 384, 552, 35, retryPhase === "caught" ? "#a23f28" : "#493425", 500, true);
+  ink(r, stateCopy[0], 384, 572, 31, retryPhase === "caught" ? "#a23f28" : "#493425", 500, true);
 
   const control = (slot, label, color, stitched = false, disabled = false) => {
     const [x, y, w, h] = slot;
-    box(r, x, y, w, h, 13, color);
-    if (stitched) {
-      r.strokeStyle = "#df9f41";
-      r.lineWidth = 5;
-      r.setLineDash([8, 7]);
-      r.strokeRect(x + 11, y + 11, w - 22, h - 22);
-      r.setLineDash([]);
-    }
+    r.save();
+    r.shadowColor = "#44261375";
+    r.shadowOffsetY = 5;
+    r.shadowBlur = 7;
+    box(r, x, y + 5, w, h, 18, disabled ? "#b59568" : "#342619");
+    r.shadowColor = "transparent";
+    box(r, x, y, w, h, 18, color);
+    r.clip();
+    r.globalAlpha = 0.14;
+    r.globalCompositeOperation = "overlay";
+    r.drawImage(paper, 0, 0);
+    r.globalAlpha = 1;
+    r.globalCompositeOperation = "source-over";
+    r.strokeStyle = stitched ? "#ffd17e" : "#ffe1a26e";
+    r.lineWidth = stitched ? 3 : 2;
+    if (stitched) r.setLineDash([7, 6]);
+    r.beginPath();
+    r.roundRect(x + 8, y + 8, w - 16, h - 16, 12);
+    r.stroke();
     ink(r, label, x + w / 2, y + h / 2 + 12, 34, disabled ? "#433b30" : "#fff4d7", w - 38, true);
+    r.restore();
   };
   const fixed = retryPhase.startsWith("fixed");
   if (retryPhase === "broken-ready") {
@@ -1628,123 +1308,29 @@ function secondTapSpread() {
     );
     control(backSlot, "REPLAY STORY", "#31584c", fixed);
   }
-  ink(r, stateCopy[1], 384, 844, 34, retryPhase === "caught" ? "#a23f28" : "#5d402b", 500);
-  return { left: l.canvas, right: r.canvas };
-}
-function countingSpread() {
-  const l = page("I counted the stories", "Dec 26  /  Indoor camp");
-  const r = page("The spine counted eight", "Before this note  /  Four stories");
-  portrait(l, 1, 384, 294, 80);
-  ink(l, "I said the book had four pages.", 384, 420, 48, "#493425", 620);
+  ink(r, stateCopy[1], 384, 834, 39, retryPhase === "caught" ? "#a23f28" : "#4a301c", 605);
 
-  // The covers are heavy boards outside the paper stack. The old navigation
-  // arrows are shown as peeled stickers rather than controls on the book.
-  const board = (g, y, label, angle) => {
-    g.save();
-    g.translate(384, y);
-    g.rotate(angle);
-    g.shadowColor = "#43281755";
-    g.shadowBlur = 8;
-    g.shadowOffsetY = 6;
-    box(g, -245, -55, 490, 110, 12, "#244f43");
-    g.shadowColor = "transparent";
-    g.strokeStyle = "#e7b768";
-    g.lineWidth = 4;
-    g.strokeRect(-224, -36, 448, 72);
-    ink(g, label, 0, 12, 35, "#ffe3ac", 330, true);
-    g.restore();
-  };
-  board(l, 572, "FRONT COVER", -0.025);
-  board(l, 810, "BACK COVER", 0.022);
-  const sticker = (g, x, y, turn) => {
-    g.save();
-    g.translate(x, y);
-    g.rotate(turn);
-    g.shadowColor = "#43281755";
-    g.shadowBlur = 5;
-    g.shadowOffsetY = 4;
-    box(g, -66, -43, 132, 86, 13, "#f4d07b");
-    g.shadowColor = "transparent";
-    ink(g, "→", 0, 16, 63, "#a34428", 90, true);
-    g.fillStyle = "#fff0bf";
-    g.beginPath();
-    g.moveTo(38, -43);
-    g.lineTo(66, -43);
-    g.lineTo(66, -15);
-    g.closePath();
-    g.fill();
-    g.strokeStyle = "#a34428";
-    g.lineWidth = 6;
-    g.lineCap = "round";
-    g.beginPath();
-    g.arc(0, 0, 55, 0, Math.PI * 2);
-    g.stroke();
-    g.beginPath();
-    g.moveTo(-38, 38);
-    g.lineTo(38, -38);
-    g.stroke();
-    g.restore();
-  };
-  sticker(l, 114, 654, -0.25);
-  sticker(l, 654, 906, 0.22);
-  ink(l, "covers are not pages", 384, 980, 39, "#9e3d25", 500, true);
-
-  // The four pre-existing story spreads make eight numbered page faces. The
-  // cover boards bracket that paper stack without entering the count.
-  const colors = ["#dc7040", "#2f7566", "#d6aa43", "#8d5949"];
-  const coverBar = (g, y, label) => {
-    box(g, 112, y - 27, 544, 54, 9, "#244f43");
-    g.strokeStyle = "#e7b768";
-    g.lineWidth = 3;
-    g.strokeRect(128, y - 17, 512, 34);
-    ink(g, label, 384, y + 10, 28, "#ffe3ac", 330, true);
-  };
-  coverBar(r, 258, "FRONT COVER");
-  coverBar(r, 856, "BACK COVER");
-  r.save();
-  r.translate(0, -6);
-  for (let i = 0; i < 4; i++) {
-    const y = 347 + i * 139;
-    r.save();
-    r.translate(384, y);
-    r.rotate((i % 2 ? 1 : -1) * 0.012);
-    r.shadowColor = "#43281744";
-    r.shadowBlur = 7;
-    r.shadowOffsetY = 5;
-    box(r, -294, -55, 588, 110, 9, "#fff0ce");
-    r.shadowColor = "transparent";
-    r.fillStyle = colors[i] + "22";
-    r.fillRect(-280, -43, 270, 86);
-    r.fillRect(10, -43, 270, 86);
-    r.strokeStyle = colors[i];
-    r.lineWidth = 7;
-    r.beginPath();
-    r.moveTo(0, -49);
-    r.lineTo(0, 49);
-    r.stroke();
-    for (const side of [-1, 1]) {
-      const face = i * 2 + (side < 0 ? 1 : 2);
-      r.beginPath();
-      r.arc(side * 151, -2, 31, 0, Math.PI * 2);
-      r.fillStyle = colors[i];
-      r.fill();
-      ink(r, String(face), side * 151, 10, 31, "#fff7df", 46, true);
+  // A running pencil trace records what occupied the same spot on each tap.
+  const causeVisible = retryDiscovered || retryPhase !== "broken-ready";
+  const consequenceVisible = retryDiscovered || retryPhase === "caught" || fixed;
+  const beat = (x, label, kind, revealed) => {
+    if (!revealed) {
+      ink(r, "?", x, 918, 41, "#945337");
+      return;
     }
-    r.restore();
-  }
-  r.restore();
-  r.save();
-  r.strokeStyle = "#68452e";
-  r.lineWidth = 4;
-  r.setLineDash([8, 10]);
-  r.beginPath();
-  r.moveTo(384, 292);
-  r.lineTo(384, 820);
-  r.stroke();
-  r.setLineDash([]);
-  r.restore();
-  ink(r, "4 spreads then", 214, 936, 38, "#493425", 290, true);
-  ink(r, "8 page faces", 554, 936, 38, "#9e3d25", 260, true);
+    const stamp = kind === "receipt";
+    const color = stamp ? (fixed ? "#215544" : "#a33f27") : "#573b27";
+    if (stamp) {
+      r.strokeStyle = color;
+      r.lineWidth = 3;
+      r.strokeRect(x - 95, 879, 190, 50);
+    }
+    ink(r, label, x, 914, stamp ? 25 : 35, color, 174, stamp);
+  };
+  beat(153, "Try again", "tap", true);
+  beat(366, fixed ? "Checking" : "Back", "slot", causeVisible);
+  beat(584, fixed ? "STAYS PUT" : "MOVED UP", "receipt", consequenceVisible);
+  for (const x of [256, 461]) ink(r, "→", x, 913, 32, "#924021", 42);
   return { left: l.canvas, right: r.canvas };
 }
 function spread(i) {
@@ -1817,7 +1403,7 @@ function jump(i) {
     if (narrow) move(1, -1);
   } else {
     prepare(i);
-    settle(true, i === -1 ? (positionOf(bookmark.entry) >= 7 ? 1 : -1) : undefined);
+    settle(true, i === -1 ? -1 : undefined);
   }
 }
 function navigate(d) {
@@ -1847,7 +1433,7 @@ let pendingSwipe;
 stage.addEventListener("pointerdown", (e) => {
   pendingSwipe = null;
   if (!ready || busy || drag || !e.isPrimary || e.button !== 0) return;
-  if ((turn && entry === -1) || e.target.closest("#pond, .corner")) return;
+  if (e.target.closest("#pond, .corner")) return;
   pendingSwipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
 });
 stage.addEventListener("pointermove", (e) => {
@@ -1857,6 +1443,7 @@ stage.addEventListener("pointermove", (e) => {
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
   pendingSwipe = null;
   if (Math.abs(dx) < 1.4 * Math.abs(dy) || (!turn && (rear ? dx > 0 : dx < 0))) return;
+  if (turn && entry === -1 && focus !== -Math.sign(dx)) return;
   begin(e, Math.sign(dx), start.x);
 });
 for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
@@ -1949,6 +1536,7 @@ window.addEventListener("resize", resize);
 art.src = "/camp/spread.png";
 Promise.all([
   art.decode(),
+  ...Object.values(plates).map((image) => image.decode()),
   ...cast.map((img) => img.decode()),
   document.fonts.load("106px Knewave"),
   document.fonts.load("600 47px Caveat"),
