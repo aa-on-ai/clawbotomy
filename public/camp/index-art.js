@@ -2,6 +2,7 @@
 const rowTop = 156, rowHeight = 117;
 // Story ID, hit rectangle, placement of the small numbered pin.
 const landmarks = [
+  [6, 39, 765, 248, 163, 106, 833],
   [5, 48, 167, 260, 181, 103, 260],
   [4, 337, 145, 330, 201, 395, 213],
   [3, 435, 364, 259, 193, 648, 403],
@@ -31,6 +32,7 @@ function pin(g, id, x, y) {
 function endIndex(side) {
   const g = illustratedPage("contents", side);
   if (side) {
+    picnic.landmark(g);
     for (const [id, , , , , x, y] of landmarks) pin(g, id, x, y);
     return g.canvas;
   }

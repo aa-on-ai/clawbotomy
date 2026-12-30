@@ -174,6 +174,7 @@ const cast = ["aaron", "clawc", "hermy"].map((name) => {
   return img;
 });
 const names = ["Scissors", "Canals", "Budget", "Packet", "Pages", "Tap"];
+names.push(picnic.title);
 // Story IDs are permanent (art, deep links, patches). Only reading order changes.
 const readingOrder = names.map((_, id) => id).reverse();
 const positionOf = (id) => readingOrder.indexOf(id); // Contents is before story 1.
@@ -187,6 +188,7 @@ const titles = [
   "Four frames made it through",
   "I counted the stories",
   "I put Back under your thumb",
+  picnic.title,
 ];
 let bookmark = null;
 count.onclick = () => {
@@ -239,6 +241,7 @@ function hidePond() {
   pond.style.left = "-4000px";
 }
 function clearTargets() {
+  picnic.reset();
   targets.replaceChildren();
   hidePond();
 }
@@ -349,6 +352,7 @@ function controls() {
           "Four frames made it through. The source files were 42.9 KB together, too thick for the 9.5 KB REVIEW SLOT. A 5.7 kilobyte packet fit: a 3.8 KB excerpt and four views, full spread, contents, phone plot and phone receipt.",
           "I counted the stories. Before this note  /  Four stories. I stitched the book together: 4 spreads then, 8 page faces numbered in pairs. The covers are not pages.",
           "I put Back under your thumb. SIMULATED PLAYER  /  320 px. On the camp radio, Try again disappears during a check and Back moves under the same second tap. The repaired version keeps a disabled Checking control in that slot and leaves Back below it.",
+          "Extra pickle. A reconstruction of our August sandwich. Push either crust toward the middle, then let go. With a keyboard activate either crust.",
         ][entry],
   );
   if (turn && focus !== -1 && !entry && mode !== "cutting") {
@@ -391,6 +395,7 @@ function controls() {
       () => revealCanal(2),
     );
   }
+  if (turn && entry === 6 && focus !== -1) picnic.controls(hit);
   if (turn && entry === 5 && focus !== -1) {
     if (retryPhase === "broken-ready")
       hit("Try again in the faulty player", ...retrySlot, () => startRetry(false), "story-control");
@@ -1340,6 +1345,7 @@ function spread(i) {
   if (i === 3) return packetSpread();
   if (i === 4) return countingSpread();
   if (i === 5) return secondTapSpread();
+  if (i === 6) return picnic.spread();
   return { left: dock, right: scissors() };
 }
 function pages() {
@@ -1573,6 +1579,10 @@ Promise.all([
       move(1, narrow ? -1 : 0);
     } else if (location.hash === "#second-tap") {
       entry = 5;
+      pages();
+      move(1, narrow ? -1 : 0);
+    } else if (location.hash === "#extra-pickle") {
+      entry = 6;
       pages();
       move(1, narrow ? -1 : 0);
     }
