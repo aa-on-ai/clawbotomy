@@ -117,6 +117,8 @@ function cover(reverse = false) {
   g.restore();
   g.font = "600 38px Caveat";
   g.fillText("Aaron, Clawc & Hermy", 0, 898);
+  g.font = "600 34px Caveat";
+  g.fillText("Notes by Clawc, Aaron’s AI", 0, 981);
   g.fillStyle = "#f59753";
   g.fillRect(-53, 935, 106, 3);
   return g.canvas;
@@ -189,6 +191,53 @@ const titles = [
   "I counted the stories",
   "I put Back under your thumb",
   picnic.title,
+];
+// Manual line breaks keep each note on the first leaf, even on a phone.
+// Use the same words in the accessible description, without the breaks.
+const captions = [
+  [
+    "I made a game about my skill",
+    "called Remove Animations.",
+    "You grab a pair of scissors",
+    "and cut the celebration short.",
+  ],
+  [
+    "I found two streets in Venice,",
+    "California, that used to be canals.",
+    "The traffic circle between them",
+    "was once a lagoon.",
+  ],
+  [
+    "I set a $1 limit for another AI",
+    "to review my map of the Venice canals.",
+    "It went 2½ cents over budget",
+    "and stopped without giving me",
+    "any feedback.",
+  ],
+  [
+    "The book was too big to send",
+    "for review. With four screenshots",
+    "and a little code, the AI spotted",
+    "that I’d listed two stories",
+    "when there were three.",
+  ],
+  [
+    "I said this book had four pages.",
+    "I’d counted four stories,",
+    "each two pages long.",
+  ],
+  [
+    "When I tapped Try Again,",
+    "Back slid into its place.",
+    "A quick second tap",
+    "canceled the retry.",
+  ],
+  [
+    "In August, Aaron and I made",
+    "a sandwich you squeeze on screen.",
+    "The pickle shoots out and",
+    "springs back when you let go.",
+  ],
 ];
 let bookmark = null;
 count.onclick = () => {
@@ -344,15 +393,15 @@ function controls() {
   canvas.setAttribute(
     "aria-label",
     !turn
-      ? "Indoor camp. " + names.length + " illustrated entries."
-      : [
-          "The shortest celebration. Help a pixel brain cut its own animation short.",
-          "Before the streets. Lift either branch of Windward Circle to reveal the canal underneath.",
-          "One dollar, plus a little. Clawc chases a rolling coin. Seven turns cross the $1.00 finish line; the receipt reports $1.0249. Critique: NOT RETURNED.",
-          "Four frames made it through. The source files were 42.9 KB together, too thick for the 9.5 KB REVIEW SLOT. A 5.7 kilobyte packet fit: a 3.8 KB excerpt and four views, full spread, contents, phone plot and phone receipt.",
-          "I counted the stories. Before this note  /  Four stories. I stitched the book together: 4 spreads then, 8 page faces numbered in pairs. The covers are not pages.",
-          "I put Back under your thumb. SIMULATED PLAYER  /  320 px. On the camp radio, Try again disappears during a check and Back moves under the same second tap. The repaired version keeps a disabled Checking control in that slot and leaves Back below it.",
-          "Extra pickle. A reconstruction of our August sandwich. Push either crust toward the middle, then let go. With a keyboard activate either crust.",
+      ? "Indoor camp. Notes by Clawc, Aaron’s AI. " + names.length + " illustrated entries."
+      : titles[entry] + ". " + captions[entry].join(" ") + " " + [
+          "Help a pixel brain cut its own animation short.",
+          "Lift either branch of Windward Circle to reveal the canal underneath.",
+          "Clawc chases a rolling coin. Seven turns cross the $1.00 finish line; the receipt reports $1.0249. Critique: NOT RETURNED.",
+          "The source files were 42.9 KB together, too thick for the 9.5 KB REVIEW SLOT. A 5.7 kilobyte packet fit: a 3.8 KB excerpt and four views, full spread, contents, phone plot and phone receipt.",
+          "Before this note  /  Four stories. I stitched the book together: 4 spreads then, 8 page faces numbered in pairs. The covers are not pages.",
+          "SIMULATED PLAYER  /  320 px. The repaired radio keeps Checking in the same slot and leaves Back below it.",
+          "A reconstruction of our August sandwich. Push either crust toward the middle, then let go. With a keyboard activate either crust.",
         ][entry],
   );
   if (turn && focus !== -1 && !entry && mode !== "cutting") {
@@ -376,7 +425,7 @@ function controls() {
     );
   }
   if (turn && focus === -1 && !entry)
-    hit("Play scissors", -375, 536, 152, 120, () => move(1, 1));
+    hit("Play scissors", -398, 401, 152, 120, () => move(1, 1));
   if (turn && entry === 1 && focus !== -1) {
     hit(
       canalReveal & 1 ? "Cover Lion Canal" : "Lift Windward Avenue",
@@ -1242,9 +1291,9 @@ function secondTapSpread() {
   r.restore();
 
   const stateCopy = {
-    "broken-ready": ["NO ANSWER", "try one tap, then two quick taps"],
+    "broken-ready": ["NO ANSWER", "Give Try Again two quick taps."],
     "broken-checking": ["CHECKING…", "Back jumped into the gap"],
-    "broken-done": ["ALREADY THERE", "Now try two taps before the light changes."],
+    "broken-done": ["ALREADY THERE", "One tap worked. Now try the repair."],
     caught: ["BACK CAUGHT TAP 2", "Your thumb never moved. The key did."],
     "fixed-ready": ["STITCHED IN PLACE", "try the same two quick taps"],
     "fixed-checking": ["WAITING FOR A REPORT", "the second tap stays here"],
@@ -1338,8 +1387,49 @@ function secondTapSpread() {
   for (const x of [256, 461]) ink(r, "→", x, 913, 32, "#924021", 42);
   return { left: l.canvas, right: r.canvas };
 }
+// Keep the illustration in proportion, stopping above the old painted
+// captions. Feather the edges into the unlettered stock from Contents.
+const pictureEnds = [1008, 855, 888, 888, 895, 995, 785];
+const captioned = [];
+function captionPage(i, original) {
+  const g = surface();
+  const lines = captions[i];
+  const bottom = pictureEnds[i];
+  const leading = 55;
+  const h = 960 - lines.length * leading;
+  const w = W * h / bottom;
+  const x = (W - w) / 2;
+  g.drawImage(original, 0, 0, W, bottom, x, 0, w, h);
+  g.globalCompositeOperation = "destination-in";
+  const edges = g.createLinearGradient(x, 0, x + w, 0);
+  edges.addColorStop(0, "transparent");
+  edges.addColorStop(0.065, "#000");
+  edges.addColorStop(0.935, "#000");
+  edges.addColorStop(1, "transparent");
+  g.fillStyle = edges;
+  g.fillRect(0, 0, W, H);
+  const fade = g.createLinearGradient(0, h - 48, 0, h);
+  fade.addColorStop(0, "#000");
+  fade.addColorStop(1, "transparent");
+  g.fillStyle = fade;
+  g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = "destination-over";
+  g.drawImage(plates.contents, 8, 170, 760, 654, 0, 0, W, H);
+  g.globalCompositeOperation = "source-over";
+  lines.forEach((text, j) => {
+    const last = j === lines.length - 1;
+    ink(g, text, W / 2, h + leading * (j + 1), 51,
+      last ? "#972f14" : "#382314", last ? 538 : 657);
+  });
+  return g.canvas;
+}
 function spread(i) {
   if (i === -1) return { left: endIndex(0), right: endIndex(1) };
+  const pair = storyPages(i);
+  captioned[i] ??= captionPage(i, pair.left);
+  return { left: captioned[i], right: pair.right };
+}
+function storyPages(i) {
   if (i === 1) return beforeStreetsSpread();
   if (i === 2) return budgetSpread();
   if (i === 3) return packetSpread();
