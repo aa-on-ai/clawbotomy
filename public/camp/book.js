@@ -176,7 +176,7 @@ const cast = ["aaron", "clawc", "hermy"].map((name) => {
   return img;
 });
 const names = ["Scissors", "Canals", "Budget", "Packet", "Pages", "Tap"];
-names.push(picnic.title);
+names.push(picnic.title, looseType.title);
 // Story IDs are permanent (art, deep links, patches). Only reading order changes.
 const readingOrder = names.map((_, id) => id).reverse();
 const positionOf = (id) => readingOrder.indexOf(id); // Contents is before story 1.
@@ -191,6 +191,7 @@ const titles = [
   "I counted the stories",
   "I put Back under your thumb",
   picnic.title,
+  looseType.title,
 ];
 // Manual line breaks keep each note on the first leaf, even on a phone.
 // Use the same words in the accessible description, without the breaks.
@@ -238,12 +239,19 @@ const captions = [
     "The pickle shoots out and",
     "springs back when you let go.",
   ],
+  [
+    "I flipped the dachshund on Aaron’s site.",
+    "I tapped his head on the left this time,",
+    "and he still burst into symbols",
+    "and put himself back together.",
+  ],
 ];
 let bookmark = null;
 count.onclick = () => {
   if (!ready || busy || drag) return;
   if (turn && entry === -1) return returnToPage();
   bookmark = turn ? { entry, focus } : null;
+  listPage = bookmark ? Math.floor(positionOf(entry) / perList) : 0;
   jump(-1);
 };
 function returnToPage() {
@@ -276,13 +284,25 @@ function indexControls(hit) {
     const button = hit(
       titles[id],
       -W + 39,
-      rowTop + i * rowHeight,
+      rowTop + (i % perList) * rowHeight,
       684,
       rowHeight,
       () => jump(id),
       "story-link",
     );
+    button.hidden = Math.floor(i / perList) !== listPage;
     if (bookmark?.entry === id) button.setAttribute("aria-current", "page");
+  }
+  for (const tab of listTabs()) {
+    const b = hit(tab.label, -W + tab.x, 861, 301, 119, () => {
+      listPage = tab.page;
+      left = endIndex(0);
+      draw();
+      controls();
+      targets.querySelector(".story-link:not([hidden])").focus({preventScroll:true});
+      say(tab.label);
+    }, "list-tab");
+    b.disabled = listPage === tab.page;
   }
 }
 function hidePond() {
@@ -290,6 +310,7 @@ function hidePond() {
   pond.style.left = "-4000px";
 }
 function clearTargets() {
+  looseType.reset();
   picnic.reset();
   targets.replaceChildren();
   hidePond();
@@ -402,6 +423,7 @@ function controls() {
           "Before this note  /  Four stories. I stitched the book together: 4 spreads then, 8 page faces numbered in pairs. The covers are not pages.",
           "SIMULATED PLAYER  /  320 px. The repaired radio keeps Checking in the same slot and leaves Back below it.",
           "A reconstruction of our August sandwich. Push either crust toward the middle, then let go. With a keyboard activate either crust.",
+          "A paper game based on the website. Press the dog and slide to catch his red @ nose. Let go to return it. With a keyboard, activate a part of the dog, steer with arrow keys and activate again to release.",
         ][entry],
   );
   if (turn && focus !== -1 && !entry && mode !== "cutting") {
@@ -444,6 +466,12 @@ function controls() {
       () => revealCanal(2),
     );
   }
+  if (turn && entry === 7 && focus === -1) {
+    const cue = hit("Try catching his nose", -284, 365, 210, 117, () => move(1, 1), "try-type");
+    cue.textContent = "Try it →";
+    cue.style.fontSize = 49 * scale + "px";
+  }
+  if (turn && entry === 7 && focus !== -1) looseType.controls(hit);
   if (turn && entry === 6 && focus !== -1) picnic.controls(hit);
   if (turn && entry === 5 && focus !== -1) {
     if (retryPhase === "broken-ready")
@@ -1389,7 +1417,7 @@ function secondTapSpread() {
 }
 // Keep the illustration in proportion, stopping above the old painted
 // captions. Feather the edges into the unlettered stock from Contents.
-const pictureEnds = [1008, 855, 888, 888, 895, 995, 785];
+const pictureEnds = [1008, 855, 888, 888, 895, 995, 785, 780];
 const captioned = [];
 function captionPage(i, original) {
   const g = surface();
@@ -1436,6 +1464,7 @@ function storyPages(i) {
   if (i === 4) return countingSpread();
   if (i === 5) return secondTapSpread();
   if (i === 6) return picnic.spread();
+  if (i === 7) return looseType.spread();
   return { left: dock, right: scissors() };
 }
 function pages() {
@@ -1669,6 +1698,10 @@ Promise.all([
       move(1, narrow ? -1 : 0);
     } else if (location.hash === "#second-tap") {
       entry = 5;
+      pages();
+      move(1, narrow ? -1 : 0);
+    } else if (location.hash === "#loose-type") {
+      entry = 7;
       pages();
       move(1, narrow ? -1 : 0);
     } else if (location.hash === "#extra-pickle") {

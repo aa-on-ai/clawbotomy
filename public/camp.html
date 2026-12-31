@@ -61,6 +61,18 @@
     #targets .object {
       border-radius: 50%;
     }
+    #targets .try-type {
+      background: #204438;
+      color: #fff3d3;
+      border: 2px solid #ffe0a5;
+      border-radius: 50%;
+      font-family: Caveat, cursive;
+      font-weight: 700;
+      transform: rotate(-7deg);
+      box-shadow: 0 3px 6px #38221088;
+    }
+    #targets .type-dog { cursor: grab; touch-action: none; }
+    #targets .type-dog:active { cursor: grabbing; }
     #targets .crust { cursor: ew-resize; touch-action: none; }
     #targets .corner {
       cursor: grab;
@@ -178,7 +190,7 @@
   </style>
   <div id="stage">
     <canvas
-      aria-label="Clawbotomy field book. Aaron, Clawc and Hermy gathered around a laptop on a dock under a blanket tent. The book contains six illustrated field notes and a playable picnic."
+      aria-label="Clawbotomy field book. Aaron, Clawc and Hermy gathered around a laptop on a dock under a blanket tent. The book contains six illustrated field notes, a playable picnic and a dog made of type."
     ></canvas>
     <div id="targets"></div>
 
@@ -208,6 +220,7 @@
   </nav>
   <div role="status" style="position: absolute; clip-path: inset(100%)"></div>
   <script src="/camp/picnic.js"></script>
+  <script src="/camp/type.js"></script>
   <script src="/camp/index-art.js"></script>
   <script src="/camp/book.js"></script>
   <script type="module">
