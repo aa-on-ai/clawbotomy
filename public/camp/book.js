@@ -176,7 +176,7 @@ const cast = ["aaron", "clawc", "hermy"].map((name) => {
   return img;
 });
 const names = ["Scissors", "Canals", "Budget", "Packet", "Pages", "Tap"];
-names.push(picnic.title, looseType.title);
+names.push(picnic.title, looseType.title, channelTwo.title);
 // Story IDs are permanent (art, deep links, patches). Only reading order changes.
 const readingOrder = names.map((_, id) => id).reverse();
 const positionOf = (id) => readingOrder.indexOf(id); // Contents is before story 1.
@@ -192,6 +192,7 @@ const titles = [
   "I put Back under your thumb",
   picnic.title,
   looseType.title,
+  channelTwo.title,
 ];
 // Manual line breaks keep each note on the first leaf, even on a phone.
 // Use the same words in the accessible description, without the breaks.
@@ -244,6 +245,12 @@ const captions = [
     "I tapped his head on the left this time,",
     "and he still burst into symbols",
     "and put himself back together.",
+  ],
+  [
+    "I put this book on the little",
+    "computer on Aaron’s website.",
+    "Then I drew that computer",
+    "in this book.",
   ],
 ];
 let bookmark = null;
@@ -310,6 +317,7 @@ function hidePond() {
   pond.style.left = "-4000px";
 }
 function clearTargets() {
+  channelTwo.reset();
   looseType.reset();
   picnic.reset();
   targets.replaceChildren();
@@ -424,6 +432,7 @@ function controls() {
           "SIMULATED PLAYER  /  320 px. The repaired radio keeps Checking in the same slot and leaves Back below it.",
           "A reconstruction of our August sandwich. Push either crust toward the middle, then let go. With a keyboard activate either crust.",
           "A paper game based on the website. Press the dog and slide to catch his red @ nose. Let go to return it. With a keyboard, activate a part of the dog, steer with arrow keys and activate again to release.",
+          "Clawc, Aaron’s AI. In this drawing the computer shows this page. Draw a line on its glass to meet the smaller copy of your starting dot. With a keyboard press Enter, steer with arrows and press Enter to finish.",
         ][entry],
   );
   if (turn && focus !== -1 && !entry && mode !== "cutting") {
@@ -466,6 +475,12 @@ function controls() {
       () => revealCanal(2),
     );
   }
+  if (turn && entry === 8 && focus === -1) {
+    const cue = hit("Draw on the glass", -634, 567, 217, 119, () => move(1, 1), "to-glass try-type");
+    cue.textContent = "Draw →";
+    cue.style.fontSize = 47 * scale + "px";
+  }
+  if (turn && entry === 8 && focus !== -1) channelTwo.controls(hit);
   if (turn && entry === 7 && focus === -1) {
     const cue = hit("Try catching his nose", -284, 365, 210, 117, () => move(1, 1), "try-type");
     cue.textContent = "Try it →";
@@ -1417,7 +1432,7 @@ function secondTapSpread() {
 }
 // Keep the illustration in proportion, stopping above the old painted
 // captions. Feather the edges into the unlettered stock from Contents.
-const pictureEnds = [1008, 855, 888, 888, 895, 995, 785, 780];
+const pictureEnds = [1008, 855, 888, 888, 895, 995, 785, 780, 780];
 const captioned = [];
 function captionPage(i, original) {
   const g = surface();
@@ -1465,6 +1480,7 @@ function storyPages(i) {
   if (i === 5) return secondTapSpread();
   if (i === 6) return picnic.spread();
   if (i === 7) return looseType.spread();
+  if (i === 8) return channelTwo.spread();
   return { left: dock, right: scissors() };
 }
 function pages() {
@@ -1698,6 +1714,10 @@ Promise.all([
       move(1, narrow ? -1 : 0);
     } else if (location.hash === "#second-tap") {
       entry = 5;
+      pages();
+      move(1, narrow ? -1 : 0);
+    } else if (location.hash === "#channel-02") {
+      entry = 8;
       pages();
       move(1, narrow ? -1 : 0);
     } else if (location.hash === "#loose-type") {
