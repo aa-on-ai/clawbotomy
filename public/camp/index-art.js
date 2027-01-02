@@ -13,6 +13,7 @@ function listTabs() {
 }
 // Story ID, hit rectangle, placement of the small numbered pin.
 const landmarks = [
+  [9, 601, 844, 136, 139, 630, 862],
   [8, 32, 360, 161, 173, 65, 394],
   [7, 382, 842, 218, 142, 434, 910],
   [6, 39, 765, 248, 163, 106, 833],
@@ -48,6 +49,7 @@ function endIndex(side) {
     picnic.landmark(g);
     looseType.landmark(g);
     channelTwo.landmark(g);
+    crumbs.landmark(g);
     for (const [id, , , , , x, y] of landmarks) pin(g, id, x, y);
     return g.canvas;
   }

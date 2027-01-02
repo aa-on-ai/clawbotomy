@@ -71,6 +71,7 @@
       transform: rotate(-7deg);
       box-shadow: 0 3px 6px #38221088;
     }
+    #targets .sweep,
     #targets .glass { cursor: crosshair; touch-action: none; }
     #targets .type-dog { cursor: grab; touch-action: none; }
     #targets .type-dog:active { cursor: grabbing; }
@@ -191,7 +192,7 @@
   </style>
   <div id="stage">
     <canvas
-      aria-label="Clawbotomy field book. Aaron, Clawc and Hermy gathered around a laptop on a dock under a blanket tent. The book contains six illustrated field notes, a playable picnic and a dog made of type."
+      aria-label="Clawbotomy field book. Aaron, Clawc and Hermy gathered around a laptop on a dock under a blanket tent. The book contains the original six illustrated field notes plus a playable picnic, a dog made of type, a computer to draw on and a table to sweep."
     ></canvas>
     <div id="targets"></div>
 
@@ -221,6 +222,7 @@
   </nav>
   <div role="status" style="position: absolute; clip-path: inset(100%)"></div>
   <script src="/camp/picnic.js"></script>
+  <script src="/camp/sweep.js"></script>
   <script src="/camp/channel.js"></script>
   <script src="/camp/type.js"></script>
   <script src="/camp/index-art.js"></script>
